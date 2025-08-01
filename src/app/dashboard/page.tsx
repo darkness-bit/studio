@@ -26,7 +26,7 @@ export default function DashboardPage() {
              <Card className="text-center shadow-lg">
                 <CardHeader>
                     <CardTitle className="text-3xl font-bold text-primary">
-                        Welcome to AIDE!
+                        Selamat datang di private admin
                     </CardTitle>
                     <CardDescription className="text-lg">
                         You have successfully logged in. This is your private dashboard.
