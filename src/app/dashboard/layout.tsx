@@ -2,6 +2,7 @@ import { SidebarProvider, Sidebar, SidebarMenu, SidebarMenuItem, SidebarMenuButt
 import { Home, ShoppingCart, LogOut, SlidersHorizontal } from "lucide-react";
 import Link from 'next/link';
 import { Logo } from "@/components/Logo";
+import { SheetTitle } from "@/components/ui/sheet";
 
 export default function DashboardLayout({
   children,
@@ -59,6 +60,7 @@ export default function DashboardLayout({
         <header className="p-4 flex items-center gap-2 md:hidden border-b sticky top-0 bg-background z-10">
           <SidebarTrigger />
           <h2 className="text-lg font-semibold">ADMIN PAGE</h2>
+           <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
         </header>
         <main className="p-4 md:p-6">
             {children}
