@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, User, Lock } from "lucide-react";
+import { Loader2, Building, Lock } from "lucide-react";
 import Link from 'next/link';
 
 export function LoginForm() {
@@ -29,7 +29,7 @@ export function LoginForm() {
   const form = useForm<z.infer<typeof LoginSchema>>({
     resolver: zodResolver(LoginSchema),
     defaultValues: {
-      username: "",
+      cabang: "",
       password: "",
     },
   });
@@ -43,7 +43,7 @@ export function LoginForm() {
                 title: "Login Successful",
                 description: "Welcome back!",
             });
-            router.push("/dashboard");
+            router.push("/selection");
         }, 1000);
     });
   };
@@ -53,16 +53,16 @@ export function LoginForm() {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <FormField
           control={form.control}
-          name="username"
+          name="cabang"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Username</FormLabel>
+              <FormLabel>Cabang</FormLabel>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <FormControl>
                   <Input
                     {...field}
-                    placeholder="yourusername"
+                    placeholder="nama cabang"
                     type="text"
                     disabled={isPending}
                     className="pl-10"
