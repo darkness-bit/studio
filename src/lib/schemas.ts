@@ -16,5 +16,5 @@ export const RegisterSchema = z.object({
 });
 
 export const ForgotPasswordSchema = z.object({
-  email: z.string().email({ message: "Please enter a valid email address." }),
+  cabang: z.string().min(1, { message: "Cabang is required." }),
 });

@@ -17,7 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Mail } from "lucide-react";
+import { Loader2, Building } from "lucide-react";
 
 export function ForgotPasswordForm() {
   const [isPending, startTransition] = useTransition();
@@ -26,7 +26,7 @@ export function ForgotPasswordForm() {
   const form = useForm<z.infer<typeof ForgotPasswordSchema>>({
     resolver: zodResolver(ForgotPasswordSchema),
     defaultValues: {
-      email: "",
+      cabang: "",
     },
   });
 
@@ -49,17 +49,17 @@ export function ForgotPasswordForm() {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <FormField
           control={form.control}
-          name="email"
+          name="cabang"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>Cabang</FormLabel>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <FormControl>
                   <Input
                     {...field}
-                    placeholder="you@example.com"
-                    type="email"
+                    placeholder="nama cabang"
+                    type="text"
                     disabled={isPending}
                     className="pl-10"
                   />
