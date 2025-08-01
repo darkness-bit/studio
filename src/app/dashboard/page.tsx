@@ -4,8 +4,8 @@ import Link from 'next/link';
 
 export default function DashboardPage() {
     return (
-        <div className="flex min-h-screen items-center justify-center bg-background">
-            <Card className="w-full max-w-lg text-center shadow-2xl">
+        <div className="flex flex-col gap-6">
+            <Card className="text-center shadow-lg">
                 <CardHeader>
                     <CardTitle className="text-3xl font-bold text-primary">
                         Welcome to AIDE!
@@ -18,9 +18,6 @@ export default function DashboardPage() {
                     <p className="mb-6">
                         This is your dashboard. Explore and manage your account from here.
                     </p>
-                    <Button asChild>
-                        <Link href="/login">Log Out</Link>
-                    </Button>
                 </CardContent>
             </Card>
         </div>

@@ -14,7 +14,7 @@ export default function SelectionPage() {
                 </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl">
-                <Link href="/dashboard">
+                <Link href="/dashboard/sales">
                     <Card className="group transform hover:-translate-y-2 transition-transform duration-300 ease-in-out cursor-pointer h-full flex flex-col text-center shadow-lg hover:shadow-2xl rounded-xl overflow-hidden">
                         <CardHeader className="flex-grow">
                             <div className="mx-auto bg-primary/10 rounded-full p-4 w-20 h-20 flex items-center justify-center mb-4">
