@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Mail, Lock, User } from "lucide-react";
+import { Loader2, Lock, User, Building } from "lucide-react";
 
 export function RegisterForm() {
   const [isPending, startTransition] = useTransition();
@@ -29,7 +29,7 @@ export function RegisterForm() {
     resolver: zodResolver(RegisterSchema),
     defaultValues: {
       username: "",
-      email: "",
+      cabang_wilayah: "",
       password: "",
       confirmPassword: "",
     },
@@ -70,17 +70,17 @@ export function RegisterForm() {
         />
         <FormField
           control={form.control}
-          name="email"
+          name="cabang_wilayah"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>Cabang Wilayah</FormLabel>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <FormControl>
                   <Input
                     {...field}
-                    placeholder="you@example.com"
-                    type="email"
+                    placeholder="e.g. Jakarta Pusat"
+                    type="text"
                     disabled={isPending}
                     className="pl-10"
                   />
