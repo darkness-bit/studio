@@ -1,5 +1,5 @@
 import { SidebarProvider, Sidebar, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarTrigger, SidebarContent, SidebarInset, SidebarFooter } from "@/components/ui/sidebar";
-import { Home, ShoppingCart, LogOut } from "lucide-react";
+import { Home, ShoppingCart, LogOut, SlidersHorizontal } from "lucide-react";
 import Link from 'next/link';
 import { Logo } from "@/components/Logo";
 
@@ -29,6 +29,14 @@ export default function DashboardLayout({
                 <Link href="/dashboard/sales">
                   <ShoppingCart />
                   Penjualan
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+             <SidebarMenuItem>
+              <SidebarMenuButton href="/dashboard/installation-progress" asChild>
+                <Link href="/dashboard/installation-progress">
+                  <SlidersHorizontal />
+                  Progres Pemasangan
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
