@@ -1,14 +1,60 @@
+
+'use client'
+
 import { SidebarProvider, Sidebar, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarTrigger, SidebarContent, SidebarInset, SidebarFooter } from "@/components/ui/sidebar";
 import { User, ShoppingCart, LogOut, SlidersHorizontal, Package, Wrench, BookText } from "lucide-react";
 import Link from 'next/link';
 import { Logo } from "@/components/Logo";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useSearchParams } from "next/navigation";
+import { useMemo } from "react";
+
+const menuConfig = {
+  supervisor: [
+    { href: "/dashboard", icon: <User />, label: "Supervisor", role: "supervisor" },
+    { href: "/dashboard/sales", icon: <SlidersHorizontal />, label: "Admin", role: "supervisor" },
+    { href: "/dashboard/installation-progress", icon: <Wrench />, label: "Teknisi", role: "supervisor" },
+    { href: "/dashboard/stock", icon: <Package />, label: "Stock Barang", role: "supervisor" },
+    { href: "/dashboard/journal", icon: <BookText />, label: "Jurnal", role: "supervisor" },
+  ],
+  admin: [
+    { href: "/dashboard/sales", icon: <SlidersHorizontal />, label: "Admin", role: "admin" },
+    { href: "/dashboard/installation-progress", icon: <Wrench />, label: "Teknisi", role: "admin" },
+    { href: "/dashboard/journal", icon: <BookText />, label: "Jurnal", role: "admin" },
+  ],
+  technician: [
+    { href: "/dashboard/installation-progress", icon: <Wrench />, label: "Teknisi", role: "technician" },
+    { href: "/dashboard/journal", icon: <BookText />, label: "Jurnal", role: "technician" },
+  ],
+};
+
+function MenuItems({ role }: { role: keyof typeof menuConfig }) {
+  const items = menuConfig[role] || [];
+  
+  return (
+    <>
+      {items.map(item => (
+        <SidebarMenuItem key={item.href}>
+          <SidebarMenuButton href={`${item.href}?role=${item.role}`} asChild>
+            <Link href={`${item.href}?role=${item.role}`}>
+              {item.icon}
+              {item.label}
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      ))}
+    </>
+  );
+}
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const searchParams = useSearchParams();
+  const role = (searchParams.get('role') as keyof typeof menuConfig) || 'technician'; // Default to technician if no role
+
   return (
     <SidebarProvider>
       <Sidebar>
@@ -17,46 +63,7 @@ export default function DashboardLayout({
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard" asChild>
-                <Link href="/dashboard">
-                  <User />
-                  Supervisor
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/sales" asChild>
-                <Link href="/dashboard/sales">
-                  <SlidersHorizontal />
-                  Admin
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/installation-progress" asChild>
-                <Link href="/dashboard/installation-progress">
-                  <Wrench />
-                  Teknisi
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/stock" asChild>
-                <Link href="/dashboard/stock">
-                  <Package />
-                  Stock Barang
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/journal" asChild>
-                <Link href="/dashboard/journal">
-                  <BookText />
-                  Jurnal
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            <MenuItems role={role} />
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
@@ -83,46 +90,7 @@ export default function DashboardLayout({
                 </SidebarHeader>
                  <SidebarContent>
                     <SidebarMenu>
-                       <SidebarMenuItem>
-                        <SidebarMenuButton href="/dashboard" asChild>
-                          <Link href="/dashboard">
-                            <User />
-                            Supervisor
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                      <SidebarMenuItem>
-                        <SidebarMenuButton href="/dashboard/sales" asChild>
-                          <Link href="/dashboard/sales">
-                            <SlidersHorizontal />
-                            Admin
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                      <SidebarMenuItem>
-                        <SidebarMenuButton href="/dashboard/installation-progress" asChild>
-                          <Link href="/dashboard/installation-progress">
-                            <Wrench />
-                            Teknisi
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                       <SidebarMenuItem>
-                        <SidebarMenuButton href="/dashboard/stock" asChild>
-                          <Link href="/dashboard/stock">
-                            <Package />
-                            Stock Barang
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                       <SidebarMenuItem>
-                        <SidebarMenuButton href="/dashboard/journal" asChild>
-                          <Link href="/dashboard/journal">
-                            <BookText />
-                            Jurnal
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
+                      <MenuItems role={role} />
                     </SidebarMenu>
                   </SidebarContent>
                   <SidebarFooter>
