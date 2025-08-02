@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -20,7 +21,7 @@ type Product = typeof initialProducts[0];
 export default function SalesPage() {
   const [products, setProducts] = useState(initialProducts);
   const [tempData, setTempData] = useState<Record<number, Partial<Omit<Product, 'id'>>>>({});
-  const [newOrder, setNewOrder] = useState({ name: '', orderDate: '', price: '', note: '' });
+  const [newOrder, setNewOrder] = useState({ name: '', price: '', note: '' });
   const { toast } = useToast();
 
   const handleEdit = (product: Product) => {
@@ -81,24 +82,24 @@ export default function SalesPage() {
   };
 
   const handleAddNewOrder = () => {
-    if (!newOrder.name || !newOrder.orderDate || !newOrder.price) {
+    if (!newOrder.name || !newOrder.price) {
       toast({
         variant: "destructive",
         title: "Gagal Menambah",
-        description: "Produk, tanggal, dan harga tidak boleh kosong.",
+        description: "Produk dan harga tidak boleh kosong.",
       });
       return;
     }
     const newProduct: Product = {
       id: Date.now(),
       name: newOrder.name,
-      orderDate: newOrder.orderDate,
+      orderDate: new Date().toISOString().split('T')[0],
       price: Number(newOrder.price),
       note: newOrder.note || '-',
       isEditing: false
     };
     setProducts(prev => [...prev, newProduct]);
-    setNewOrder({ name: '', orderDate: '', price: '', note: '' });
+    setNewOrder({ name: '', price: '', note: '' });
     toast({
       title: "Sukses",
       description: "Pesanan baru telah berhasil ditambahkan.",
@@ -176,14 +177,10 @@ export default function SalesPage() {
                 <CardDescription>Masukkan detail pesanan baru di bawah ini.</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                     <div className="space-y-2">
                         <label className="text-sm font-medium">Produk yg Terjual</label>
                         <Input placeholder="Nama Produk" value={newOrder.name} onChange={(e) => handleNewOrderChange('name', e.target.value)} />
-                    </div>
-                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Tanggal Pemesanan</label>
-                        <Input type="date" value={newOrder.orderDate} onChange={(e) => handleNewOrderChange('orderDate', e.target.value)} />
                     </div>
                     <div className="space-y-2">
                         <label className="text-sm font-medium">Harga (Rp)</label>
@@ -193,7 +190,7 @@ export default function SalesPage() {
                         <label className="text-sm font-medium">Catatan</label>
                         <Input placeholder="Catatan (opsional)" value={newOrder.note} onChange={(e) => handleNewOrderChange('note', e.target.value)} />
                     </div>
-                    <Button onClick={handleAddNewOrder}>
+                    <Button onClick={handleAddNewOrder} className="self-end">
                         <PlusCircle className="mr-2 h-4 w-4" /> Tambah
                     </Button>
                 </div>
@@ -202,5 +199,3 @@ export default function SalesPage() {
     </div>
   );
 }
-
-    
