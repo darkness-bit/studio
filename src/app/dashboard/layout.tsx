@@ -59,8 +59,7 @@ export default function DashboardLayout({
       <SidebarInset>
         <header className="p-4 flex items-center gap-2 md:hidden border-b sticky top-0 bg-background z-10">
           <SidebarTrigger />
-          <h2 className="text-lg font-semibold">ADMIN PAGE</h2>
-           <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
+          <h2 className="text-lg font-semibold">MMSBIZ</h2>
         </header>
         <main className="p-4 md:p-6">
             {children}
