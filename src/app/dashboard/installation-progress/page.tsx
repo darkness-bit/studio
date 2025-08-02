@@ -8,7 +8,7 @@ import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Clock, Package, User, Pencil, MapPin, Calendar } from "lucide-react";
+import { Save, Clock, Package, User, Pencil, MapPin, Calendar, PlusCircle, Trash2 } from "lucide-react";
 
 const initialInstallations = [
   { id: 1, location: 'Gedung A, Lt. 5', itemType: 'CCTV Outdoor 5MP', time: '08:00', date: '2024-07-28', progress: 20, technician: 'Budi', isEditing: false },
@@ -18,10 +18,12 @@ const initialInstallations = [
 ];
 
 type Installation = typeof initialInstallations[0];
+type NewInstallation = { location: string; itemType: string; technician: string; };
 
 export default function InstallationProgressPage() {
   const [installations, setInstallations] = useState(initialInstallations);
   const [tempData, setTempData] = useState<Record<number, Partial<Installation>>>({});
+  const [newInstallation, setNewInstallation] = useState<NewInstallation>({ location: '', itemType: '', technician: '' });
   const { toast } = useToast();
 
   const handleProgressChange = (id: number, value: number[]) => {
@@ -71,7 +73,6 @@ export default function InstallationProgressPage() {
     if (!installation) return;
 
     if (installation.isEditing) {
-      // Save info changes
       setInstallations(installations.map(inst => 
         inst.id === id ? { ...inst, ...(tempData[id]), isEditing: false } : inst
       ));
@@ -80,13 +81,56 @@ export default function InstallationProgressPage() {
           description: `Data pemasangan telah diperbarui.`,
       });
     } else {
-      // Save progress
       console.log(`Saving installation ${id}, progress: ${installation.progress}%, time: ${installation.time}, technician: ${installation.technician}`);
       toast({
           title: "Progres Disimpan",
           description: `Progres untuk pemasangan di "${installation.location}" telah diperbarui menjadi ${installation.progress}%.`,
       });
     }
+  };
+
+  const handleNewInstallationChange = (field: keyof NewInstallation, value: string) => {
+    setNewInstallation(prev => ({...prev, [field]: value}));
+  };
+
+  const handleAddNewInstallation = () => {
+    if (!newInstallation.location || !newInstallation.itemType || !newInstallation.technician) {
+      toast({
+        variant: "destructive",
+        title: "Gagal Menambah",
+        description: "Semua kolom harus diisi.",
+      });
+      return;
+    }
+
+    const now = new Date();
+    const newTask: Installation = {
+      id: Date.now(),
+      location: newInstallation.location,
+      itemType: newInstallation.itemType,
+      technician: newInstallation.technician,
+      progress: 0,
+      time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }),
+      date: now.toISOString().split('T')[0],
+      isEditing: false,
+    };
+    
+    setInstallations(prev => [...prev, newTask]);
+    setNewInstallation({ location: '', itemType: '', technician: '' });
+    toast({
+      title: "Tugas Ditambahkan",
+      description: `Tugas baru untuk ${newInstallation.technician} telah ditambahkan.`,
+    });
+  };
+
+  const handleDelete = (id: number) => {
+    const installation = installations.find(inst => inst.id === id);
+    setInstallations(installations.filter(inst => inst.id !== id));
+    toast({
+      variant: "destructive",
+      title: "Tugas Dihapus",
+      description: `Tugas pemasangan di "${installation?.location}" telah dihapus.`,
+    });
   };
 
   return (
@@ -176,6 +220,9 @@ export default function InstallationProgressPage() {
                      <Button size="icon" variant="ghost" onClick={() => handleEditToggle(installation)} className="h-8 w-8">
                         <Pencil className="h-4 w-4 text-primary" />
                     </Button>
+                    <Button size="icon" variant="ghost" onClick={() => handleDelete(installation.id)} className="h-8 w-8">
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
                     <Button size="sm" onClick={() => handleSave(installation.id)}>
                         <Save className="h-4 w-4 mr-2" />
                         Simpan
@@ -187,8 +234,32 @@ export default function InstallationProgressPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><PlusCircle className="h-5 w-5" />Tambah Tugas Pemasangan Baru</CardTitle>
+          <CardDescription>Masukkan detail tugas baru untuk teknisi.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Tempat Pemasangan</label>
+              <Input placeholder="Contoh: Gedung A, Lt. 1" value={newInstallation.location} onChange={(e) => handleNewInstallationChange('location', e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Jenis Barang</label>
+              <Input placeholder="Contoh: CCTV Indoor 2MP" value={newInstallation.itemType} onChange={(e) => handleNewInstallationChange('itemType', e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Teknisi</label>
+              <Input placeholder="Nama Teknisi" value={newInstallation.technician} onChange={(e) => handleNewInstallationChange('technician', e.target.value)} />
+            </div>
+            <Button onClick={handleAddNewInstallation} className="self-end">
+              <PlusCircle className="mr-2 h-4 w-4" /> Tambah Tugas
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
-
-    
