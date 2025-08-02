@@ -4,7 +4,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { RegisterSchema } from "@/lib/schemas";
@@ -19,7 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Lock, User, Building, Briefcase } from "lucide-react";
+import { Loader2, Lock, User, Briefcase, KeyRound } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -28,8 +28,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+const SUPERVISOR_CODE = "202123";
+
 export function RegisterForm() {
   const [isPending, startTransition] = useTransition();
+  const [isSupervisorEnabled, setIsSupervisorEnabled] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -40,8 +43,22 @@ export function RegisterForm() {
       jobs: undefined,
       password: "",
       confirmPassword: "",
+      accessCode: "",
     },
   });
+
+  const handleAccessCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const code = e.target.value;
+    form.setValue("accessCode", code);
+    if (code === SUPERVISOR_CODE) {
+      setIsSupervisorEnabled(true);
+    } else {
+      setIsSupervisorEnabled(false);
+      if (form.getValues("jobs") === "Supervisor") {
+        form.setValue("jobs", undefined);
+      }
+    }
+  };
 
   const onSubmit = (values: z.infer<typeof RegisterSchema>) => {
     startTransition(() => {
@@ -97,6 +114,28 @@ export function RegisterForm() {
         />
         <FormField
           control={form.control}
+          name="accessCode"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Kode Akses (Opsional)</FormLabel>
+              <div className="relative">
+                <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <FormControl>
+                  <Input 
+                    {...field} 
+                    placeholder="Masukkan kode untuk peran khusus" 
+                    disabled={isPending} 
+                    className="pl-10"
+                    onChange={handleAccessCodeChange}
+                   />
+                </FormControl>
+              </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
           name="jobs"
           render={({ field }) => (
             <FormItem>
@@ -104,13 +143,14 @@ export function RegisterForm() {
               <div className="relative">
                 <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <FormControl>
-                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isPending}>
+                  <Select onValueChange={field.onChange} value={field.value} disabled={isPending}>
                     <SelectTrigger className="pl-10">
                       <SelectValue placeholder="Select a job" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="CS">CS</SelectItem>
                       <SelectItem value="Teknisi">Teknisi</SelectItem>
+                      {isSupervisorEnabled && <SelectItem value="Supervisor">Supervisor</SelectItem>}
                     </SelectContent>
                   </Select>
                 </FormControl>
