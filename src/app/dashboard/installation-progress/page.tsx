@@ -7,20 +7,20 @@ import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Clock, Package, User, Pencil } from "lucide-react";
+import { Save, Clock, Package, User, Pencil, MapPin } from "lucide-react";
 
 const initialInstallations = [
-  { id: 1, name: 'Pemasangan Produk A', time: '08:00', progress: 20, technician: 'Budi', isEditingTechnician: false },
-  { id: 2, name: 'Pemasangan Produk B', time: '09:30', progress: 50, technician: 'Andi', isEditingTechnician: false },
-  { id: 3, name: 'Pemasangan Produk C', time: '11:00', progress: 0, technician: 'Siti', isEditingTechnician: false },
-  { id: 4, name: 'Pemasangan Produk D', time: '14:00', progress: 90, technician: 'Eka', isEditingTechnician: false },
+  { id: 1, location: 'Gedung A, Lt. 5', itemType: 'CCTV Outdoor 5MP', time: '08:00', progress: 20, technician: 'Budi', isEditing: false },
+  { id: 2, location: 'Ruko B, Area Kasir', itemType: 'CCTV Indoor 2MP', time: '09:30', progress: 50, technician: 'Andi', isEditing: false },
+  { id: 3, location: 'Perumahan C, Blok-12', itemType: 'Paket 4-Kamera', time: '11:00', progress: 0, technician: 'Siti', isEditing: false },
+  { id: 4, location: 'Gudang D, Pintu Masuk', itemType: 'CCTV Outdoor 8MP', time: '14:00', progress: 90, technician: 'Eka', isEditing: false },
 ];
 
 type Installation = typeof initialInstallations[0];
 
 export default function InstallationProgressPage() {
   const [installations, setInstallations] = useState(initialInstallations);
-  const [tempTechnician, setTempTechnician] = useState<Record<number, string>>({});
+  const [tempData, setTempData] = useState<Record<number, Partial<Installation>>>({});
   const { toast } = useToast();
 
   const handleProgressChange = (id: number, value: number[]) => {
@@ -34,40 +34,57 @@ export default function InstallationProgressPage() {
     ));
   };
   
-  const handleEditTechnician = (installation: Installation) => {
-    if (!installation.isEditingTechnician) {
-      setTempTechnician(prev => ({ ...prev, [installation.id]: installation.technician }));
-    }
+  const handleEditToggle = (installation: Installation) => {
+    const isEditing = !installation.isEditing;
     setInstallations(installations.map(inst =>
-      inst.id === installation.id ? { ...inst, isEditingTechnician: !inst.isEditingTechnician } : { ...inst, isEditingTechnician: false }
+      inst.id === installation.id ? { ...inst, isEditing } : { ...inst, isEditing: false }
     ));
+
+    if (isEditing) {
+      setTempData(prev => ({ 
+        ...prev, 
+        [installation.id]: { 
+          location: installation.location, 
+          itemType: installation.itemType, 
+          technician: installation.technician 
+        } 
+      }));
+    } else {
+        setTempData(prev => {
+            const newState = {...prev};
+            delete newState[installation.id];
+            return newState;
+        })
+    }
   };
 
-  const handleTechnicianNameChange = (id: number, value: string) => {
-    setTempTechnician(prev => ({ ...prev, [id]: value }));
-  };
-
-  const handleSaveTechnician = (id: number) => {
-    setInstallations(installations.map(inst => 
-      inst.id === id ? { ...inst, technician: tempTechnician[id], isEditingTechnician: false } : inst
-    ));
-    toast({
-        title: "Nama Teknisi Disimpan",
-        description: `Nama teknisi telah diperbarui.`,
-    });
+  const handleInputChange = (id: number, field: keyof Installation, value: string) => {
+    setTempData(prev => ({ 
+      ...prev, 
+      [id]: { ...prev[id], [field]: value } 
+    }));
   };
 
   const handleSave = (id: number) => {
     const installation = installations.find(inst => inst.id === id);
-    if (installation) {
-        if(installation.isEditingTechnician) {
-            handleSaveTechnician(id);
-        }
-        console.log(`Saving installation ${id}, progress: ${installation.progress}%, time: ${installation.time}, technician: ${installation.technician}`);
-        toast({
-            title: "Progres Disimpan",
-            description: `Progres untuk "${installation.name}" telah diperbarui menjadi ${installation.progress}%.`,
-        });
+    if (!installation) return;
+
+    if (installation.isEditing) {
+      // Save info changes
+      setInstallations(installations.map(inst => 
+        inst.id === id ? { ...inst, ...(tempData[id]), isEditing: false } : inst
+      ));
+      toast({
+          title: "Informasi Diperbarui",
+          description: `Data pemasangan telah diperbarui.`,
+      });
+    } else {
+      // Save progress
+      console.log(`Saving installation ${id}, progress: ${installation.progress}%, time: ${installation.time}, technician: ${installation.technician}`);
+      toast({
+          title: "Progres Disimpan",
+          description: `Progres untuk pemasangan di "${installation.location}" telah diperbarui menjadi ${installation.progress}%.`,
+      });
     }
   };
 
@@ -82,7 +99,8 @@ export default function InstallationProgressPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead><Package className="inline-block h-4 w-4 mr-2" />Nama Pemasangan</TableHead>
+                <TableHead><MapPin className="inline-block h-4 w-4 mr-2" />Tempat Pemasangan</TableHead>
+                <TableHead><Package className="inline-block h-4 w-4 mr-2" />Jenis Barang</TableHead>
                 <TableHead><User className="inline-block h-4 w-4 mr-2" />Teknisi</TableHead>
                 <TableHead><Clock className="inline-block h-4 w-4 mr-2" />Jam</TableHead>
                 <TableHead className="w-[30%]">Progres</TableHead>
@@ -92,21 +110,37 @@ export default function InstallationProgressPage() {
             <TableBody>
               {installations.map((installation) => (
                 <TableRow key={installation.id}>
-                  <TableCell className="font-medium">{installation.name}</TableCell>
-                  <TableCell>
-                    {installation.isEditingTechnician ? (
+                  <TableCell className="font-medium">
+                    {installation.isEditing ? (
                       <Input
-                        value={tempTechnician[installation.id] || ''}
-                        onChange={(e) => handleTechnicianNameChange(installation.id, e.target.value)}
+                        value={tempData[installation.id]?.location || ''}
+                        onChange={(e) => handleInputChange(installation.id, 'location', e.target.value)}
+                        className="w-40"
+                      />
+                    ) : (
+                      installation.location
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {installation.isEditing ? (
+                      <Input
+                        value={tempData[installation.id]?.itemType || ''}
+                        onChange={(e) => handleInputChange(installation.id, 'itemType', e.target.value)}
+                        className="w-40"
+                      />
+                    ) : (
+                      installation.itemType
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {installation.isEditing ? (
+                      <Input
+                        value={tempData[installation.id]?.technician || ''}
+                        onChange={(e) => handleInputChange(installation.id, 'technician', e.target.value)}
                         className="w-32"
                       />
                     ) : (
-                      <div className="flex items-center gap-2">
-                        {installation.technician}
-                        <Button size="icon" variant="ghost" onClick={() => handleEditTechnician(installation)} className="h-6 w-6">
-                            <Pencil className="h-3 w-3 text-primary" />
-                        </Button>
-                      </div>
+                      installation.technician
                     )}
                   </TableCell>
                   <TableCell>{installation.time}</TableCell>
@@ -122,7 +156,10 @@ export default function InstallationProgressPage() {
                         <span className="font-semibold w-12 text-right">{installation.progress}%</span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right space-x-2">
+                     <Button size="icon" variant="ghost" onClick={() => handleEditToggle(installation)} className="h-8 w-8">
+                        <Pencil className="h-4 w-4 text-primary" />
+                    </Button>
                     <Button size="sm" onClick={() => handleSave(installation.id)}>
                         <Save className="h-4 w-4 mr-2" />
                         Simpan
