@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -7,13 +8,13 @@ import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Clock, Package, User, Pencil, MapPin } from "lucide-react";
+import { Save, Clock, Package, User, Pencil, MapPin, Calendar } from "lucide-react";
 
 const initialInstallations = [
-  { id: 1, location: 'Gedung A, Lt. 5', itemType: 'CCTV Outdoor 5MP', time: '08:00', progress: 20, technician: 'Budi', isEditing: false },
-  { id: 2, location: 'Ruko B, Area Kasir', itemType: 'CCTV Indoor 2MP', time: '09:30', progress: 50, technician: 'Andi', isEditing: false },
-  { id: 3, location: 'Perumahan C, Blok-12', itemType: 'Paket 4-Kamera', time: '11:00', progress: 0, technician: 'Siti', isEditing: false },
-  { id: 4, location: 'Gudang D, Pintu Masuk', itemType: 'CCTV Outdoor 8MP', time: '14:00', progress: 90, technician: 'Eka', isEditing: false },
+  { id: 1, location: 'Gedung A, Lt. 5', itemType: 'CCTV Outdoor 5MP', time: '08:00', date: '2024-07-28', progress: 20, technician: 'Budi', isEditing: false },
+  { id: 2, location: 'Ruko B, Area Kasir', itemType: 'CCTV Indoor 2MP', time: '09:30', date: '2024-07-28', progress: 50, technician: 'Andi', isEditing: false },
+  { id: 3, location: 'Perumahan C, Blok-12', itemType: 'Paket 4-Kamera', time: '11:00', date: '2024-07-29', progress: 0, technician: 'Siti', isEditing: false },
+  { id: 4, location: 'Gudang D, Pintu Masuk', itemType: 'CCTV Outdoor 8MP', time: '14:00', date: '2024-07-29', progress: 90, technician: 'Eka', isEditing: false },
 ];
 
 type Installation = typeof initialInstallations[0];
@@ -24,8 +25,12 @@ export default function InstallationProgressPage() {
   const { toast } = useToast();
 
   const handleProgressChange = (id: number, value: number[]) => {
+    const now = new Date();
+    const formattedTime = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const formattedDate = now.toISOString().split('T')[0];
+
     setInstallations(installations.map(inst => 
-      inst.id === id ? { ...inst, progress: value[0] } : inst
+      inst.id === id ? { ...inst, progress: value[0], time: formattedTime, date: formattedDate } : inst
     ));
   };
   
@@ -98,7 +103,7 @@ export default function InstallationProgressPage() {
                 <TableHead><MapPin className="inline-block h-4 w-4 mr-2" />Tempat Pemasangan</TableHead>
                 <TableHead><Package className="inline-block h-4 w-4 mr-2" />Jenis Barang</TableHead>
                 <TableHead><User className="inline-block h-4 w-4 mr-2" />Teknisi</TableHead>
-                <TableHead><Clock className="inline-block h-4 w-4 mr-2" />Jam</TableHead>
+                <TableHead><Calendar className="inline-block h-4 w-4 mr-2" />Tgl & Waktu Progres</TableHead>
                 <TableHead className="w-[30%]">Progres</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
@@ -149,7 +154,10 @@ export default function InstallationProgressPage() {
                         className="w-32"
                       />
                     ) : (
-                      installation.time
+                      <>
+                        <div>{new Date(installation.date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric'})}</div>
+                        <div className="text-muted-foreground text-xs">{installation.time}</div>
+                      </>
                     )}
                   </TableCell>
                   <TableCell>
@@ -182,3 +190,5 @@ export default function InstallationProgressPage() {
     </div>
   );
 }
+
+    
