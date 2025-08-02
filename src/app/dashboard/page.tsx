@@ -4,7 +4,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
-import { Users, Wrench, DollarSign, Package, TrendingUp, TrendingDown } from 'lucide-react';
+import { Users, Wrench, DollarSign, Package, TrendingUp, TrendingDown, Calendar } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Legend, Tooltip } from "recharts"
 
@@ -16,10 +16,10 @@ const installationData = [
 ];
 
 const salesData = [
-  { id: 1, name: 'Produk A', price: 150000, sales: 120 },
-  { id: 2, name: 'Produk B', price: 250000, sales: 80 },
-  { id: 3, name: 'Produk C', price: 350000, sales: 50 },
-  { id: 4, name: 'Produk D', price: 450000, sales: 30 },
+  { id: 1, name: 'Produk A', price: 150000, sales: 120, orderDate: '2024-07-25' },
+  { id: 2, name: 'Produk B', price: 250000, sales: 80, orderDate: '2024-07-26' },
+  { id: 3, name: 'Produk C', price: 350000, sales: 50, orderDate: '2024-07-26' },
+  { id: 4, name: 'Produk D', price: 450000, sales: 30, orderDate: '2024-07-27' },
 ];
 
 const chartData = [
@@ -181,6 +181,7 @@ export default function SupervisorDashboardPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Nama Produk</TableHead>
+                  <TableHead>Tanggal</TableHead>
                   <TableHead>Harga</TableHead>
                   <TableHead>Terjual</TableHead>
                 </TableRow>
@@ -189,6 +190,7 @@ export default function SupervisorDashboardPage() {
                 {salesData.map((product) => (
                   <TableRow key={product.id}>
                     <TableCell className="font-medium">{product.name}</TableCell>
+                    <TableCell>{product.orderDate}</TableCell>
                     <TableCell>Rp{product.price.toLocaleString('id-ID')}</TableCell>
                     <TableCell>{product.sales} unit</TableCell>
                   </TableRow>
