@@ -7,7 +7,9 @@ export const LoginSchema = z.object({
 
 export const RegisterSchema = z.object({
   username: z.string().min(3, { message: "Username must be at least 3 characters long." }),
-  cabang_wilayah: z.string().min(1, { message: "Cabang Wilayah is required." }),
+  jobs: z.enum(['CS', 'Teknisi'], {
+    required_error: "You need to select a job type.",
+  }),
   password: z.string().min(8, { message: "Password must be at least 8 characters long." }),
   confirmPassword: z.string(),
 }).refine(data => data.password === data.confirmPassword, {

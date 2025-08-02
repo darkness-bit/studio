@@ -19,7 +19,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Lock, User, Building } from "lucide-react";
+import { Loader2, Lock, User, Building, Briefcase } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function RegisterForm() {
   const [isPending, startTransition] = useTransition();
@@ -30,7 +37,7 @@ export function RegisterForm() {
     resolver: zodResolver(RegisterSchema),
     defaultValues: {
       username: "",
-      cabang_wilayah: "",
+      jobs: undefined,
       password: "",
       confirmPassword: "",
     },
@@ -55,7 +62,7 @@ export function RegisterForm() {
             const newUser = {
                 username: values.username,
                 password: values.password,
-                cabang_wilayah: values.cabang_wilayah,
+                jobs: values.jobs,
             };
             existingUsers.push(newUser);
             localStorage.setItem('users', JSON.stringify(existingUsers));
@@ -90,20 +97,22 @@ export function RegisterForm() {
         />
         <FormField
           control={form.control}
-          name="cabang_wilayah"
+          name="jobs"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Cabang Wilayah</FormLabel>
+              <FormLabel>Jobs</FormLabel>
               <div className="relative">
-                <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <FormControl>
-                  <Input
-                    {...field}
-                    placeholder="e.g. Jakarta Pusat"
-                    type="text"
-                    disabled={isPending}
-                    className="pl-10"
-                  />
+                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isPending}>
+                    <SelectTrigger className="pl-10">
+                      <SelectValue placeholder="Select a job" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="CS">CS</SelectItem>
+                      <SelectItem value="Teknisi">Teknisi</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </FormControl>
               </div>
               <FormMessage />

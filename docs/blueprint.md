@@ -1,4 +1,4 @@
-# **App Name**: AIDE Login
+# **App Name**: MMZBIZ
 
 ## Core Features:
 
