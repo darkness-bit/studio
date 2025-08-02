@@ -1,8 +1,8 @@
 import { SidebarProvider, Sidebar, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarTrigger, SidebarContent, SidebarInset, SidebarFooter } from "@/components/ui/sidebar";
-import { Home, ShoppingCart, LogOut, SlidersHorizontal } from "lucide-react";
+import { Home, ShoppingCart, LogOut, SlidersHorizontal, Package } from "lucide-react";
 import Link from 'next/link';
 import { Logo } from "@/components/Logo";
-import { SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetTitle } from "@/components/ui/sheet";
 
 export default function DashboardLayout({
   children,
@@ -20,8 +20,8 @@ export default function DashboardLayout({
             <SidebarMenuItem>
               <SidebarMenuButton href="/dashboard" asChild>
                 <Link href="/dashboard">
-                  <Home />
-                  Dashboard
+                  <Package />
+                  Stock Barang
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -59,6 +59,9 @@ export default function DashboardLayout({
       <SidebarInset>
         <header className="p-4 flex items-center gap-2 md:hidden border-b sticky top-0 bg-background z-10">
           <SidebarTrigger />
+          <Sheet>
+            <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
+          </Sheet>
           <h2 className="text-lg font-semibold">MMSBIZ</h2>
         </header>
         <main className="p-4 md:p-6">
