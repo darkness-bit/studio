@@ -24,13 +24,8 @@ export default function InstallationProgressPage() {
   const { toast } = useToast();
 
   const handleProgressChange = (id: number, value: number[]) => {
-    const currentTime = new Date().toLocaleTimeString('id-ID', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
     setInstallations(installations.map(inst => 
-      inst.id === id ? { ...inst, progress: value[0], time: currentTime } : inst
+      inst.id === id ? { ...inst, progress: value[0] } : inst
     ));
   };
   
@@ -46,7 +41,8 @@ export default function InstallationProgressPage() {
         [installation.id]: { 
           location: installation.location, 
           itemType: installation.itemType, 
-          technician: installation.technician 
+          technician: installation.technician,
+          time: installation.time
         } 
       }));
     } else {
@@ -143,7 +139,19 @@ export default function InstallationProgressPage() {
                       installation.technician
                     )}
                   </TableCell>
-                  <TableCell>{installation.time}</TableCell>
+                  <TableCell>
+                     {installation.isEditing ? (
+                      <Input
+                        type="text"
+                        placeholder="Mulai - Selesai"
+                        value={tempData[installation.id]?.time || ''}
+                        onChange={(e) => handleInputChange(installation.id, 'time', e.target.value)}
+                        className="w-32"
+                      />
+                    ) : (
+                      installation.time
+                    )}
+                  </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-4">
                         <Slider
