@@ -22,8 +22,13 @@ export default function InstallationProgressPage() {
   const { toast } = useToast();
 
   const handleProgressChange = (id: number, value: number[]) => {
+    const currentTime = new Date().toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
     setInstallations(installations.map(inst => 
-      inst.id === id ? { ...inst, progress: value[0] } : inst
+      inst.id === id ? { ...inst, progress: value[0], time: currentTime } : inst
     ));
   };
 
@@ -31,7 +36,7 @@ export default function InstallationProgressPage() {
     const installation = installations.find(inst => inst.id === id);
     if (installation) {
         // Here you would typically send the data to your backend
-        console.log(`Saving installation ${id}, progress: ${installation.progress}%`);
+        console.log(`Saving installation ${id}, progress: ${installation.progress}%, time: ${installation.time}`);
         toast({
             title: "Progres Disimpan",
             description: `Progres untuk "${installation.name}" telah diperbarui menjadi ${installation.progress}%.`,
