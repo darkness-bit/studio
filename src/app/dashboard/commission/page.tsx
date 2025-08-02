@@ -4,7 +4,7 @@
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BadgePercent, User, Wrench, ShoppingCart, MessageSquare, DollarSign, Calendar, Pencil, Trash2, PlusCircle, Save } from "lucide-react";
+import { BadgePercent, User, Wrench, PlusCircle, Save, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -133,7 +133,7 @@ export default function CommissionPage() {
     
 
     // --- Commission Calculation ---
-    const { aggregatedCs, aggregatedTechnicians, aggregatedHelpers } = useMemo(() => {
+    const { aggregatedCs, aggregatedTechnicians, aggregatedHelpers, totalCsCommission, totalTechnicianCommission, totalHelperCommission } = useMemo(() => {
         const calculateCommission = (principal: number, rate: number) => principal * rate;
         
         const csCommissions = salesData.map(sale => ({
@@ -152,22 +152,33 @@ export default function CommissionPage() {
         }));
 
         const aggregateCommission = (data: any[], personKey: string) => {
-            const aggregation: Record<string, { totalCommission: number; count: number }> = {};
+            const aggregation: Record<string, { totalCommission: number; count: number, totalPrincipal: number }> = {};
             data.forEach(item => {
                 const person = item[personKey];
+                const principal = item.price || item.serviceFee || 0;
                 if (!aggregation[person]) {
-                    aggregation[person] = { totalCommission: 0, count: 0 };
+                    aggregation[person] = { totalCommission: 0, count: 0, totalPrincipal: 0 };
                 }
                 aggregation[person].totalCommission += item.commission;
                 aggregation[person].count += 1;
+                aggregation[person].totalPrincipal += principal;
             });
             return Object.entries(aggregation).map(([person, data]) => ({ person, ...data }));
         };
 
+        const totalCommission = (data: any[]) => data.reduce((sum, item) => sum + item.totalCommission, 0);
+
+        const aggregatedCsData = aggregateCommission(csCommissions, 'cs');
+        const aggregatedTechniciansData = aggregateCommission(technicianCommissions, 'technician');
+        const aggregatedHelpersData = aggregateCommission(helperCommissions, 'helper');
+
         return {
-            aggregatedCs: aggregateCommission(csCommissions, 'cs'),
-            aggregatedTechnicians: aggregateCommission(technicianCommissions, 'technician'),
-            aggregatedHelpers: aggregateCommission(helperCommissions, 'helper')
+            aggregatedCs: aggregatedCsData,
+            aggregatedTechnicians: aggregatedTechniciansData,
+            aggregatedHelpers: aggregatedHelpersData,
+            totalCsCommission: totalCommission(aggregatedCsData),
+            totalTechnicianCommission: totalCommission(aggregatedTechniciansData),
+            totalHelperCommission: totalCommission(aggregatedHelpersData),
         };
     }, [salesData, installationData]);
 
@@ -191,52 +202,54 @@ export default function CommissionPage() {
                             <TabsTrigger value="installations">Data Pemasangan (Teknisi & Helper)</TabsTrigger>
                         </TabsList>
                         
-                        <TabsContent value="sales">
+                        <TabsContent value="sales" className="mt-4">
                             <Card>
                                 <CardHeader>
                                     <CardTitle>Daftar Penjualan</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead>Produk</TableHead>
-                                                <TableHead>Harga</TableHead>
-                                                <TableHead>Nama CS</TableHead>
-                                                <TableHead>Catatan</TableHead>
-                                                <TableHead className="text-right">Aksi</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {salesData.map((sale) => (
-                                                <TableRow key={sale.id}>
-                                                    {sale.isEditing ? (
-                                                        <>
-                                                            <TableCell><Input value={tempSaleData[sale.id]?.name || ''} onChange={e => salesHandlers.handleInputChange(sale.id, 'name', e.target.value)} /></TableCell>
-                                                            <TableCell><Input type="number" value={tempSaleData[sale.id]?.price || ''} onChange={e => salesHandlers.handleInputChange(sale.id, 'price', e.target.value)} /></TableCell>
-                                                            <TableCell><Input value={tempSaleData[sale.id]?.cs || ''} onChange={e => salesHandlers.handleInputChange(sale.id, 'cs', e.target.value)} /></TableCell>
-                                                            <TableCell><Input value={tempSaleData[sale.id]?.note || ''} onChange={e => salesHandlers.handleInputChange(sale.id, 'note', e.target.value)} /></TableCell>
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <TableCell>{sale.name}</TableCell>
-                                                            <TableCell>Rp{sale.price.toLocaleString('id-ID')}</TableCell>
-                                                            <TableCell>{sale.cs}</TableCell>
-                                                            <TableCell>{sale.note}</TableCell>
-                                                        </>
-                                                    )}
-                                                    <TableCell className="text-right space-x-1">
-                                                        <Button size="icon" variant="ghost" onClick={() => sale.isEditing ? salesHandlers.handleSave(sale.id) : salesHandlers.handleEditToggle(sale)}>
-                                                            {sale.isEditing ? <Save className="h-4 w-4 text-primary" /> : <Pencil className="h-4 w-4 text-primary" />}
-                                                        </Button>
-                                                        <Button size="icon" variant="ghost" onClick={() => salesHandlers.handleDelete(sale.id)}>
-                                                            <Trash2 className="h-4 w-4 text-destructive" />
-                                                        </Button>
-                                                    </TableCell>
+                                    <div className="overflow-x-auto">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Produk</TableHead>
+                                                    <TableHead>Harga</TableHead>
+                                                    <TableHead>Nama CS</TableHead>
+                                                    <TableHead>Catatan</TableHead>
+                                                    <TableHead className="text-right">Aksi</TableHead>
                                                 </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {salesData.map((sale) => (
+                                                    <TableRow key={sale.id}>
+                                                        {sale.isEditing ? (
+                                                            <>
+                                                                <TableCell><Input value={tempSaleData[sale.id]?.name ?? sale.name} onChange={e => salesHandlers.handleInputChange(sale.id, 'name', e.target.value)} /></TableCell>
+                                                                <TableCell><Input type="number" value={tempSaleData[sale.id]?.price ?? sale.price} onChange={e => salesHandlers.handleInputChange(sale.id, 'price', e.target.value)} /></TableCell>
+                                                                <TableCell><Input value={tempSaleData[sale.id]?.cs ?? sale.cs} onChange={e => salesHandlers.handleInputChange(sale.id, 'cs', e.target.value)} /></TableCell>
+                                                                <TableCell><Input value={tempSaleData[sale.id]?.note ?? sale.note} onChange={e => salesHandlers.handleInputChange(sale.id, 'note', e.target.value)} /></TableCell>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <TableCell>{sale.name}</TableCell>
+                                                                <TableCell>Rp{sale.price.toLocaleString('id-ID')}</TableCell>
+                                                                <TableCell>{sale.cs}</TableCell>
+                                                                <TableCell>{sale.note}</TableCell>
+                                                            </>
+                                                        )}
+                                                        <TableCell className="text-right space-x-1">
+                                                            <Button size="icon" variant="ghost" onClick={() => sale.isEditing ? salesHandlers.handleSave(sale.id) : salesHandlers.handleEditToggle(sale)}>
+                                                                {sale.isEditing ? <Save className="h-4 w-4 text-primary" /> : <Pencil className="h-4 w-4 text-primary" />}
+                                                            </Button>
+                                                            <Button size="icon" variant="ghost" onClick={() => salesHandlers.handleDelete(sale.id)}>
+                                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                                            </Button>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
                                     <div className="mt-6 border-t pt-6">
                                         <h3 className="font-semibold mb-2">Tambah Data Penjualan Baru</h3>
                                          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
@@ -251,52 +264,54 @@ export default function CommissionPage() {
                             </Card>
                         </TabsContent>
 
-                        <TabsContent value="installations">
+                        <TabsContent value="installations" className="mt-4">
                              <Card>
                                 <CardHeader>
                                     <CardTitle>Daftar Pemasangan</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead>Lokasi</TableHead>
-                                                <TableHead>Teknisi</TableHead>
-                                                <TableHead>Helper</TableHead>
-                                                <TableHead>Biaya Jasa</TableHead>
-                                                <TableHead className="text-right">Aksi</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {installationData.map((inst) => (
-                                                <TableRow key={inst.id}>
-                                                    {inst.isEditing ? (
-                                                         <>
-                                                            <TableCell><Input value={tempInstallationData[inst.id]?.location || ''} onChange={e => installationHandlers.handleInputChange(inst.id, 'location', e.target.value)} /></TableCell>
-                                                            <TableCell><Input value={tempInstallationData[inst.id]?.technician || ''} onChange={e => installationHandlers.handleInputChange(inst.id, 'technician', e.target.value)} /></TableCell>
-                                                            <TableCell><Input value={tempInstallationData[inst.id]?.helper || ''} onChange={e => installationHandlers.handleInputChange(inst.id, 'helper', e.target.value)} /></TableCell>
-                                                            <TableCell><Input type="number" value={tempInstallationData[inst.id]?.serviceFee || ''} onChange={e => installationHandlers.handleInputChange(inst.id, 'serviceFee', e.target.value)} /></TableCell>
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <TableCell>{inst.location}</TableCell>
-                                                            <TableCell>{inst.technician}</TableCell>
-                                                            <TableCell>{inst.helper}</TableCell>
-                                                            <TableCell>Rp{inst.serviceFee.toLocaleString('id-ID')}</TableCell>
-                                                        </>
-                                                    )}
-                                                     <TableCell className="text-right space-x-1">
-                                                        <Button size="icon" variant="ghost" onClick={() => inst.isEditing ? installationHandlers.handleSave(inst.id) : installationHandlers.handleEditToggle(inst)}>
-                                                            {inst.isEditing ? <Save className="h-4 w-4 text-primary" /> : <Pencil className="h-4 w-4 text-primary" />}
-                                                        </Button>
-                                                        <Button size="icon" variant="ghost" onClick={() => installationHandlers.handleDelete(inst.id)}>
-                                                            <Trash2 className="h-4 w-4 text-destructive" />
-                                                        </Button>
-                                                    </TableCell>
+                                    <div className="overflow-x-auto">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Lokasi</TableHead>
+                                                    <TableHead>Teknisi</TableHead>
+                                                    <TableHead>Helper</TableHead>
+                                                    <TableHead>Biaya Jasa</TableHead>
+                                                    <TableHead className="text-right">Aksi</TableHead>
                                                 </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {installationData.map((inst) => (
+                                                    <TableRow key={inst.id}>
+                                                        {inst.isEditing ? (
+                                                             <>
+                                                                <TableCell><Input value={tempInstallationData[inst.id]?.location ?? inst.location} onChange={e => installationHandlers.handleInputChange(inst.id, 'location', e.target.value)} /></TableCell>
+                                                                <TableCell><Input value={tempInstallationData[inst.id]?.technician ?? inst.technician} onChange={e => installationHandlers.handleInputChange(inst.id, 'technician', e.target.value)} /></TableCell>
+                                                                <TableCell><Input value={tempInstallationData[inst.id]?.helper ?? inst.helper} onChange={e => installationHandlers.handleInputChange(inst.id, 'helper', e.target.value)} /></TableCell>
+                                                                <TableCell><Input type="number" value={tempInstallationData[inst.id]?.serviceFee ?? inst.serviceFee} onChange={e => installationHandlers.handleInputChange(inst.id, 'serviceFee', e.target.value)} /></TableCell>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <TableCell>{inst.location}</TableCell>
+                                                                <TableCell>{inst.technician}</TableCell>
+                                                                <TableCell>{inst.helper}</TableCell>
+                                                                <TableCell>Rp{inst.serviceFee.toLocaleString('id-ID')}</TableCell>
+                                                            </>
+                                                        )}
+                                                         <TableCell className="text-right space-x-1">
+                                                            <Button size="icon" variant="ghost" onClick={() => inst.isEditing ? installationHandlers.handleSave(inst.id) : installationHandlers.handleEditToggle(inst)}>
+                                                                {inst.isEditing ? <Save className="h-4 w-4 text-primary" /> : <Pencil className="h-4 w-4 text-primary" />}
+                                                            </Button>
+                                                            <Button size="icon" variant="ghost" onClick={() => installationHandlers.handleDelete(inst.id)}>
+                                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                                            </Button>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
                                     <div className="mt-6 border-t pt-6">
                                         <h3 className="font-semibold mb-2">Tambah Data Pemasangan Baru</h3>
                                          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
@@ -327,7 +342,7 @@ export default function CommissionPage() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Nama CS</TableHead>
-                                    <TableHead>Total Penjualan</TableHead>
+                                    <TableHead>Total Transaksi</TableHead>
                                     <TableHead className="text-right">Total Komisi</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -342,6 +357,9 @@ export default function CommissionPage() {
                             </TableBody>
                         </Table>
                     </CardContent>
+                     <CardFooter className="flex justify-end font-bold text-lg border-t pt-4 mt-4">
+                        Total: Rp{totalCsCommission.toLocaleString('id-ID')}
+                    </CardFooter>
                 </Card>
                 <Card>
                     <CardHeader>
@@ -354,7 +372,7 @@ export default function CommissionPage() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Nama Teknisi</TableHead>
-                                     <TableHead>Total Tugas</TableHead>
+                                    <TableHead>Total Tugas</TableHead>
                                     <TableHead className="text-right">Total Komisi</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -369,6 +387,9 @@ export default function CommissionPage() {
                             </TableBody>
                         </Table>
                     </CardContent>
+                    <CardFooter className="flex justify-end font-bold text-lg border-t pt-4 mt-4">
+                        Total: Rp{totalTechnicianCommission.toLocaleString('id-ID')}
+                    </CardFooter>
                 </Card>
                 <Card>
                     <CardHeader>
@@ -381,7 +402,7 @@ export default function CommissionPage() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Nama Helper</TableHead>
-                                     <TableHead>Total Tugas</TableHead>
+                                    <TableHead>Total Tugas</TableHead>
                                     <TableHead className="text-right">Total Komisi</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -396,6 +417,9 @@ export default function CommissionPage() {
                             </TableBody>
                         </Table>
                     </CardContent>
+                    <CardFooter className="flex justify-end font-bold text-lg border-t pt-4 mt-4">
+                        Total: Rp{totalHelperCommission.toLocaleString('id-ID')}
+                    </CardFooter>
                 </Card>
             </div>
              <CardFooter className="justify-center mt-6">
@@ -404,3 +428,5 @@ export default function CommissionPage() {
         </div>
     );
 }
+
+    
