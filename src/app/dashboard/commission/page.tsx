@@ -32,87 +32,44 @@ export default function CommissionPage() {
     const [salesData, setSalesData] = useState(initialSalesData);
     const [installationData, setInstallationData] = useState(initialInstallationData);
     
-    const [tempSaleData, setTempSaleData] = useState<Record<number, Partial<Sale>>>({});
     const [tempInstallationData, setTempInstallationData] = useState<Record<number, Partial<Installation>>>({});
     
-    const [newSale, setNewSale] = useState({ name: '', price: '', cs: '', note: '' });
     const [newInstallation, setNewInstallation] = useState({ location: '', technician: '', helper: '', serviceFee: '' });
 
     const { toast } = useToast();
 
-    // --- CRUD Handlers for Sales ---
-    const createCrudHandlers = (type: 'sale' | 'installation') => {
-        const isSale = type === 'sale';
-        const data = isSale ? salesData : installationData;
-        const setData = isSale ? setSalesData : setInstallationData;
-        const temp = isSale ? tempSaleData : tempInstallationData;
-        const setTemp = isSale ? setTempSaleData : setTempInstallationData;
-
-        const handleEditToggle = (item: Sale | Installation) => {
+    // --- CRUD Handlers for Installations ---
+    const installationHandlers = {
+        handleEditToggle: (item: Installation) => {
             const isEditing = !item.isEditing;
-            // @ts-ignore
-            setData(d => d.map(i => i.id === item.id ? { ...i, isEditing } : { ...i, isEditing: false }));
+            setInstallationData(d => d.map(i => i.id === item.id ? { ...i, isEditing } : { ...i, isEditing: false }));
 
             if (isEditing) {
-                // @ts-ignore
-                setTemp(prev => ({ ...prev, [item.id]: { ...item } }));
+                setTempInstallationData(prev => ({ ...prev, [item.id]: { ...item } }));
             } else {
-                // @ts-ignore
-                setTemp(prev => {
+                setTempInstallationData(prev => {
                     const newState = { ...prev };
                     delete newState[item.id];
                     return newState;
                 });
             }
-        };
-
-        const handleInputChange = (id: number, field: keyof Sale | keyof Installation, value: string | number) => {
-            // @ts-ignore
-            setTemp(prev => ({ ...prev, [id]: { ...prev[id], [field]: value } }));
-        };
-
-        const handleSave = (id: number) => {
-            // @ts-ignore
-            const dataToSave = temp[id];
+        },
+        handleInputChange: (id: number, field: keyof Installation, value: string | number) => {
+            setTempInstallationData(prev => ({ ...prev, [id]: { ...prev[id], [field]: value } }));
+        },
+        handleSave: (id: number) => {
+            const dataToSave = tempInstallationData[id];
             if (!dataToSave) return;
-            // @ts-ignore
-            setData(d => d.map(p => p.id === id ? { ...p, ...dataToSave, price: Number(dataToSave.price || 0), serviceFee: Number(dataToSave.serviceFee || 0), isEditing: false } : p));
+            setInstallationData(d => d.map(p => p.id === id ? { ...p, ...dataToSave, serviceFee: Number(dataToSave.serviceFee || 0), isEditing: false } : p));
             toast({ title: "Sukses", description: `Data telah diperbarui.` });
-            // @ts-ignore
-            setTemp(prev => { const ns = {...prev}; delete ns[id]; return ns; });
-        };
-
-        const handleDelete = (id: number) => {
-            // @ts-ignore
-            setData(d => d.filter(p => p.id !== id));
+            setTempInstallationData(prev => { const ns = {...prev}; delete ns[id]; return ns; });
+        },
+        handleDelete: (id: number) => {
+            setInstallationData(d => d.filter(p => p.id !== id));
             toast({ title: "Data Dihapus", description: "Data telah berhasil dihapus.", variant: "destructive" });
-        };
-        
-        return { handleEditToggle, handleInputChange, handleSave, handleDelete };
+        }
     };
     
-    const salesHandlers = createCrudHandlers('sale');
-    const installationHandlers = createCrudHandlers('installation');
-
-    const handleAddNewSale = () => {
-        if (!newSale.name || !newSale.price || !newSale.cs) {
-            toast({ variant: "destructive", title: "Gagal", description: "Produk, harga, dan nama CS harus diisi." });
-            return;
-        }
-        const newEntry: Sale = {
-            id: Date.now(),
-            name: newSale.name,
-            price: Number(newSale.price),
-            cs: newSale.cs,
-            note: newSale.note || '-',
-            orderDate: new Date().toISOString().split('T')[0],
-            isEditing: false
-        };
-        setSalesData(prev => [...prev, newEntry]);
-        setNewSale({ name: '', price: '', cs: '', note: '' });
-        toast({ title: "Sukses", description: "Data penjualan baru ditambahkan." });
-    };
-
     const handleAddNewInstallation = () => {
         if (!newInstallation.location || !newInstallation.technician || !newInstallation.helper || !newInstallation.serviceFee) {
             toast({ variant: "destructive", title: "Gagal", description: "Semua kolom harus diisi." });
@@ -133,7 +90,7 @@ export default function CommissionPage() {
     
 
     // --- Commission Calculation ---
-    const { aggregatedCs, aggregatedTechnicians, aggregatedHelpers, totalCsCommission, totalTechnicianCommission, totalHelperCommission } = useMemo(() => {
+    const { aggregatedCs, aggregatedTechnicians, aggregatedHelpers, totalCsCommission, totalTechnicianCommission, totalHelperCommission, grandTotalCommission } = useMemo(() => {
         const calculateCommission = (principal: number, rate: number) => principal * rate;
         
         const csCommissions = salesData.map(sale => ({
@@ -172,13 +129,18 @@ export default function CommissionPage() {
         const aggregatedTechniciansData = aggregateCommission(technicianCommissions, 'technician');
         const aggregatedHelpersData = aggregateCommission(helperCommissions, 'helper');
 
+        const totalCs = totalCommission(aggregatedCsData);
+        const totalTech = totalCommission(aggregatedTechniciansData);
+        const totalHelper = totalCommission(aggregatedHelpersData);
+
         return {
             aggregatedCs: aggregatedCsData,
             aggregatedTechnicians: aggregatedTechniciansData,
             aggregatedHelpers: aggregatedHelpersData,
-            totalCsCommission: totalCommission(aggregatedCsData),
-            totalTechnicianCommission: totalCommission(aggregatedTechniciansData),
-            totalHelperCommission: totalCommission(aggregatedHelpersData),
+            totalCsCommission: totalCs,
+            totalTechnicianCommission: totalTech,
+            totalHelperCommission: totalHelper,
+            grandTotalCommission: totalCs + totalTech + totalHelper,
         };
     }, [salesData, installationData]);
 
@@ -190,38 +152,17 @@ export default function CommissionPage() {
                     <div className="flex items-center gap-3">
                         <BadgePercent className="h-8 w-8 text-primary" />
                         <div>
-                            <CardTitle>Manajemen & Laporan Komisi</CardTitle>
-                            <CardDescription>Kelola data penjualan/pemasangan dan lihat laporan komisi.</CardDescription>
+                            <CardTitle>Laporan Komisi</CardTitle>
+                            <CardDescription>Ringkasan komisi untuk CS, teknisi, dan helper.</CardDescription>
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <Tabs defaultValue="sales">
-                        <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="sales">Data Penjualan (CS)</TabsTrigger>
-                            <TabsTrigger value="installations">Data Pemasangan (Teknisi & Helper)</TabsTrigger>
+                   <Tabs defaultValue="installations">
+                        <TabsList className="grid w-full grid-cols-1">
+                            <TabsTrigger value="installations">Kelola Data Pemasangan (Teknisi & Helper)</TabsTrigger>
                         </TabsList>
-                        
-                        <TabsContent value="sales" className="mt-4">
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>Tambah Data Penjualan</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="mt-6 border-t pt-6">
-                                         <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-                                            <Input placeholder="Nama Produk" value={newSale.name} onChange={(e) => setNewSale(p => ({...p, name: e.target.value}))} />
-                                            <Input placeholder="Harga" type="number" value={newSale.price} onChange={(e) => setNewSale(p => ({...p, price: e.target.value}))} />
-                                            <Input placeholder="Nama CS" value={newSale.cs} onChange={(e) => setNewSale(p => ({...p, cs: e.target.value}))} />
-                                            <Input placeholder="Catatan" value={newSale.note} onChange={(e) => setNewSale(p => ({...p, note: e.target.value}))} />
-                                            <Button onClick={handleAddNewSale}><PlusCircle className="mr-2 h-4 w-4" /> Tambah</Button>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-
-                        <TabsContent value="installations" className="mt-4">
+                         <TabsContent value="installations" className="mt-4">
                              <Card>
                                 <CardHeader>
                                     <CardTitle>Daftar Pemasangan</CardTitle>
@@ -282,10 +223,10 @@ export default function CommissionPage() {
                                 </CardContent>
                             </Card>
                         </TabsContent>
-                    </Tabs>
+                   </Tabs>
                 </CardContent>
             </Card>
-
+            
             <h2 className="text-2xl font-bold mt-4">Ringkasan Komisi</h2>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <Card>
@@ -379,9 +320,17 @@ export default function CommissionPage() {
                     </CardFooter>
                 </Card>
             </div>
-             <CardFooter className="justify-center mt-6">
-                <Button>Cetak Laporan</Button>
-            </CardFooter>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Total Seluruh Komisi</CardTitle>
+                </CardHeader>
+                <CardContent className="text-center">
+                    <p className="text-4xl font-bold text-primary">Rp{grandTotalCommission.toLocaleString('id-ID')}</p>
+                </CardContent>
+                <CardFooter className="justify-center mt-2">
+                    <Button>Cetak Laporan</Button>
+                </CardFooter>
+             </Card>
         </div>
     );
 }
