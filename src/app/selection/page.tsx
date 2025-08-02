@@ -20,7 +20,7 @@ export default function SelectionPage() {
                             <div className="mx-auto bg-primary/10 rounded-full p-4 w-20 h-20 flex items-center justify-center mb-4">
                                 <SlidersHorizontal className="h-10 w-10 text-primary" />
                             </div>
-                            <CardTitle className="text-2xl font-semibold text-primary">Admin</CardTitle>
+                            <CardTitle className="text-2xl font-semibold text-primary">CS</CardTitle>
                              <CardDescription className="mt-2 text-base">
                                 Kelola pengguna dan hak akses sistem.
                             </CardDescription>

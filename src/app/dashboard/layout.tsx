@@ -12,13 +12,13 @@ import { useMemo } from "react";
 const menuConfig = {
   supervisor: [
     { href: "/dashboard", icon: <User />, label: "Supervisor", role: "supervisor" },
-    { href: "/dashboard/sales", icon: <SlidersHorizontal />, label: "Admin", role: "supervisor" },
+    { href: "/dashboard/sales", icon: <SlidersHorizontal />, label: "CS", role: "supervisor" },
     { href: "/dashboard/installation-progress", icon: <Wrench />, label: "Teknisi", role: "supervisor" },
     { href: "/dashboard/stock", icon: <Package />, label: "Stock Barang", role: "supervisor" },
     { href: "/dashboard/journal", icon: <BookText />, label: "Jurnal", role: "supervisor" },
   ],
   admin: [
-    { href: "/dashboard/sales", icon: <SlidersHorizontal />, label: "Admin", role: "admin" },
+    { href: "/dashboard/sales", icon: <SlidersHorizontal />, label: "CS", role: "admin" },
     { href: "/dashboard/installation-progress", icon: <Wrench />, label: "Teknisi", role: "admin" },
     { href: "/dashboard/journal", icon: <BookText />, label: "Jurnal", role: "admin" },
   ],
