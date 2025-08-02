@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
@@ -5,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Progress } from "@/components/ui/progress";
 import { Users, Wrench, DollarSign, Package, TrendingUp, TrendingDown } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts"
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Legend, Tooltip } from "recharts"
 
 const installationData = [
   { id: 1, name: 'Pemasangan Produk A', progress: 20, technician: 'Budi' },
@@ -39,7 +40,7 @@ const chartConfig = {
     label: "Pendapatan",
     color: "hsl(var(--chart-2))",
   },
-}
+} satisfies import("@/components/ui/chart").ChartConfig
 
 export default function SupervisorDashboardPage() {
   const totalRevenue = salesData.reduce((acc, product) => acc + product.price * product.sales, 0);
@@ -110,28 +111,26 @@ export default function SupervisorDashboardPage() {
           <CardDescription>Ringkasan penjualan dan pendapatan selama 6 bulan terakhir.</CardDescription>
         </CardHeader>
         <CardContent>
-            <div className="h-[300px]">
-                 <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData}>
-                    <CartesianGrid vertical={false} />
-                    <XAxis
-                        dataKey="month"
-                        tickLine={false}
-                        tickMargin={10}
-                        axisLine={false}
-                        tickFormatter={(value) => value.slice(0, 3)}
-                    />
-                    <YAxis />
-                    <Tooltip
-                        cursor={false}
-                        content={<ChartTooltipContent indicator="dot" />}
-                    />
-                    <Legend />
-                    <Bar dataKey="sales" fill="var(--color-sales)" radius={4} />
-                    <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
-                    </BarChart>
-                </ResponsiveContainer>
-            </div>
+            <ChartContainer config={chartConfig} className="h-[300px] w-full">
+              <BarChart accessibilityLayer data={chartData}>
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  dataKey="month"
+                  tickLine={false}
+                  tickMargin={10}
+                  axisLine={false}
+                  tickFormatter={(value) => value.slice(0, 3)}
+                />
+                <YAxis />
+                <Tooltip
+                  cursor={false}
+                  content={<ChartTooltipContent indicator="dot" />}
+                />
+                <Legend />
+                <Bar dataKey="sales" fill="var(--color-sales)" radius={4} />
+                <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
+              </BarChart>
+            </ChartContainer>
         </CardContent>
       </Card>
 
