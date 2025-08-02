@@ -1,5 +1,5 @@
 import { SidebarProvider, Sidebar, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarTrigger, SidebarContent, SidebarInset, SidebarFooter } from "@/components/ui/sidebar";
-import { User, ShoppingCart, LogOut, SlidersHorizontal, Package, Wrench } from "lucide-react";
+import { User, ShoppingCart, LogOut, SlidersHorizontal, Package, Wrench, BookText } from "lucide-react";
 import Link from 'next/link';
 import { Logo } from "@/components/Logo";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -46,6 +46,14 @@ export default function DashboardLayout({
                 <Link href="/dashboard/stock">
                   <Package />
                   Stock Barang
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton href="/dashboard/journal" asChild>
+                <Link href="/dashboard/journal">
+                  <BookText />
+                  Jurnal
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -104,6 +112,14 @@ export default function DashboardLayout({
                           <Link href="/dashboard/stock">
                             <Package />
                             Stock Barang
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                       <SidebarMenuItem>
+                        <SidebarMenuButton href="/dashboard/journal" asChild>
+                          <Link href="/dashboard/journal">
+                            <BookText />
+                            Jurnal
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
