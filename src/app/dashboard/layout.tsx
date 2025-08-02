@@ -2,7 +2,7 @@
 'use client'
 
 import { SidebarProvider, Sidebar, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarTrigger, SidebarContent, SidebarInset, SidebarFooter } from "@/components/ui/sidebar";
-import { User, ShoppingCart, LogOut, SlidersHorizontal, Package, Wrench, BookText } from "lucide-react";
+import { User, ShoppingCart, LogOut, SlidersHorizontal, Package, Wrench, BookText, BadgePercent } from "lucide-react";
 import Link from 'next/link';
 import { Logo } from "@/components/Logo";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -16,11 +16,13 @@ const menuConfig = {
     { href: "/dashboard/installation-progress", icon: <Wrench />, label: "Teknisi", role: "supervisor" },
     { href: "/dashboard/stock", icon: <Package />, label: "Stock Barang", role: "supervisor" },
     { href: "/dashboard/journal", icon: <BookText />, label: "Jurnal", role: "supervisor" },
+    { href: "/dashboard/commission", icon: <BadgePercent />, label: "Komisi", role: "supervisor" },
   ],
   admin: [
     { href: "/dashboard/sales", icon: <SlidersHorizontal />, label: "CS", role: "admin" },
     { href: "/dashboard/installation-progress", icon: <Wrench />, label: "Teknisi", role: "admin" },
     { href: "/dashboard/journal", icon: <BookText />, label: "Jurnal", role: "admin" },
+    { href: "/dashboard/commission", icon: <BadgePercent />, label: "Komisi", role: "admin" },
   ],
   technician: [
     { href: "/dashboard/installation-progress", icon: <Wrench />, label: "Teknisi", role: "technician" },
