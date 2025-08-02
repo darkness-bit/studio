@@ -173,7 +173,7 @@ export default function SalesPage() {
         
         <Card>
             <CardHeader>
-                <CardTitle className="flex items-center gap-2"><PlusCircle className="h-5 w-5" />Tambah Orderan Baru</CardTitle>
+                <CardTitle className="flex items-center gap-2"><PlusCircle className="h-5 w-5" />INPUT ORDER</CardTitle>
                 <CardDescription>Masukkan detail pesanan baru di bawah ini.</CardDescription>
             </CardHeader>
             <CardContent>
