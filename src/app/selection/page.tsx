@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from 'next/link';
-import { Users, Briefcase, Lock, UserCheck, Wrench } from 'lucide-react';
+import { SlidersHorizontal, Briefcase, Lock, UserCheck, Wrench } from 'lucide-react';
 
 export default function SelectionPage() {
     return (
@@ -18,9 +18,9 @@ export default function SelectionPage() {
                     <Card className="group transform hover:-translate-y-2 transition-transform duration-300 ease-in-out cursor-pointer h-full flex flex-col text-center shadow-lg hover:shadow-2xl rounded-xl overflow-hidden">
                         <CardHeader className="flex-grow">
                             <div className="mx-auto bg-primary/10 rounded-full p-4 w-20 h-20 flex items-center justify-center mb-4">
-                                <Users className="h-10 w-10 text-primary" />
+                                <SlidersHorizontal className="h-10 w-10 text-primary" />
                             </div>
-                            <CardTitle className="text-2xl font-semibold text-primary">CS</CardTitle>
+                            <CardTitle className="text-2xl font-semibold text-primary">Admin</CardTitle>
                              <CardDescription className="mt-2 text-base">
                                 Kelola pengguna dan hak akses sistem.
                             </CardDescription>

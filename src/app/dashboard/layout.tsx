@@ -28,8 +28,8 @@ export default function DashboardLayout({
             <SidebarMenuItem>
               <SidebarMenuButton href="/dashboard/sales" asChild>
                 <Link href="/dashboard/sales">
-                  <ShoppingCart />
-                  CS
+                  <SlidersHorizontal />
+                  Admin
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -69,6 +69,7 @@ export default function DashboardLayout({
           <SidebarTrigger />
           <Sheet>
             <SheetContent className="p-0">
+              <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
                <SidebarHeader>
                   <Logo />
                 </SidebarHeader>
@@ -85,8 +86,8 @@ export default function DashboardLayout({
                       <SidebarMenuItem>
                         <SidebarMenuButton href="/dashboard/sales" asChild>
                           <Link href="/dashboard/sales">
-                            <ShoppingCart />
-                            CS
+                            <SlidersHorizontal />
+                            Admin
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
@@ -120,7 +121,6 @@ export default function DashboardLayout({
                         </SidebarMenuItem>
                     </SidebarMenu>
                   </SidebarFooter>
-              <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
             </SheetContent>
           </Sheet>
           <h2 className="text-lg font-semibold">MMSBIZ</h2>
