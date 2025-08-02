@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from 'next/link';
-import { Users, Briefcase, Lock } from 'lucide-react';
+import { Users, Briefcase, Lock, UserCheck, Wrench } from 'lucide-react';
 
 export default function SelectionPage() {
     return (
@@ -20,7 +20,7 @@ export default function SelectionPage() {
                             <div className="mx-auto bg-primary/10 rounded-full p-4 w-20 h-20 flex items-center justify-center mb-4">
                                 <Users className="h-10 w-10 text-primary" />
                             </div>
-                            <CardTitle className="text-2xl font-semibold text-primary">ADMIN</CardTitle>
+                            <CardTitle className="text-2xl font-semibold text-primary">CS</CardTitle>
                              <CardDescription className="mt-2 text-base">
                                 Kelola pengguna dan hak akses sistem.
                             </CardDescription>
@@ -31,9 +31,9 @@ export default function SelectionPage() {
                     <Card className="group transform hover:-translate-y-2 transition-transform duration-300 ease-in-out cursor-pointer h-full flex flex-col text-center shadow-lg hover:shadow-2xl rounded-xl overflow-hidden">
                         <CardHeader className="flex-grow">
                             <div className="mx-auto bg-primary/10 rounded-full p-4 w-20 h-20 flex items-center justify-center mb-4">
-                                <Briefcase className="h-10 w-10 text-primary" />
+                                <Wrench className="h-10 w-10 text-primary" />
                             </div>
-                            <CardTitle className="text-2xl font-semibold text-primary">LAPANGAN</CardTitle>
+                            <CardTitle className="text-2xl font-semibold text-primary">TEKNISI</CardTitle>
                             <CardDescription className="mt-2 text-base">
                                 Akses fitur untuk operasional lapangan.
                             </CardDescription>
@@ -44,9 +44,9 @@ export default function SelectionPage() {
                     <Card className="group transform hover:-translate-y-2 transition-transform duration-300 ease-in-out cursor-pointer h-full flex flex-col text-center shadow-lg hover:shadow-2xl rounded-xl overflow-hidden">
                         <CardHeader className="flex-grow">
                             <div className="mx-auto bg-primary/10 rounded-full p-4 w-20 h-20 flex items-center justify-center mb-4">
-                                <Lock className="h-10 w-10 text-primary" />
+                                <UserCheck className="h-10 w-10 text-primary" />
                             </div>
-                            <CardTitle className="text-2xl font-semibold text-primary">PRIVATE LOGIN</CardTitle>
+                            <CardTitle className="text-2xl font-semibold text-primary">SUPERVISOR</CardTitle>
                             <CardDescription className="mt-2 text-base">
                                 Masuk ke sesi pribadi yang aman.
                             </CardDescription>
