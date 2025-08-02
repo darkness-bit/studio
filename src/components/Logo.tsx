@@ -4,7 +4,7 @@ export function Logo() {
   return (
     <div className="mb-6 flex items-center justify-center gap-2">
       <Cctv className="h-8 w-8 text-primary" />
-      <h1 className="text-2xl font-bold text-primary">ADMIN PAGE</h1>
+      <h1 className="text-2xl font-bold text-primary">MMSBIZ</h1>
     </div>
   );
 }
