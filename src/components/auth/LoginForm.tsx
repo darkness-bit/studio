@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -38,12 +39,24 @@ export function LoginForm() {
     startTransition(() => {
         // Simulate API call
         setTimeout(() => {
-            console.log(values);
-            toast({
-                title: "Login Successful",
-                description: "Welcome back!",
-            });
-            router.push("/selection");
+            const existingUsers = JSON.parse(localStorage.getItem('users') || '[]');
+            const user = existingUsers.find(
+              (u: any) => u.username === values.username && u.password === values.password
+            );
+
+            if (user) {
+              toast({
+                  title: "Login Successful",
+                  description: "Welcome back!",
+              });
+              router.push("/selection");
+            } else {
+              toast({
+                  variant: "destructive",
+                  title: "Login Failed",
+                  description: "Invalid username or password.",
+              });
+            }
         }, 1000);
     });
   };

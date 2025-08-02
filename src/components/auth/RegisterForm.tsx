@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -39,7 +40,26 @@ export function RegisterForm() {
     startTransition(() => {
         // Simulate API call
         setTimeout(() => {
-            console.log(values);
+            const existingUsers = JSON.parse(localStorage.getItem('users') || '[]');
+            const userExists = existingUsers.some((user: any) => user.username === values.username);
+
+            if (userExists) {
+                toast({
+                    variant: "destructive",
+                    title: "Registration Failed",
+                    description: "Username already exists. Please choose another one.",
+                });
+                return;
+            }
+
+            const newUser = {
+                username: values.username,
+                password: values.password,
+                cabang_wilayah: values.cabang_wilayah,
+            };
+            existingUsers.push(newUser);
+            localStorage.setItem('users', JSON.stringify(existingUsers));
+
             toast({
                 title: "Registration Successful",
                 description: "Your account has been created. Please log in.",
