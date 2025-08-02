@@ -9,10 +9,10 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Legend, Tooltip } from "recharts"
 
 const installationData = [
-  { id: 1, name: 'Pemasangan Produk A', progress: 20, technician: 'Budi' },
-  { id: 2, name: 'Pemasangan Produk B', progress: 50, technician: 'Andi' },
-  { id: 3, name: 'Pemasangan Produk C', progress: 0, technician: 'Siti' },
-  { id: 4, name: 'Pemasangan Produk D', progress: 90, technician: 'Eka' },
+  { id: 1, name: 'Pemasangan Produk A', progress: 20, technician: 'Budi', date: '2024-07-28', time: '10:15' },
+  { id: 2, name: 'Pemasangan Produk B', progress: 50, technician: 'Andi', date: '2024-07-28', time: '11:30' },
+  { id: 3, name: 'Pemasangan Produk C', progress: 0, technician: 'Siti', date: '2024-07-29', time: '09:00' },
+  { id: 4, name: 'Pemasangan Produk D', progress: 90, technician: 'Eka', date: '2024-07-29', time: '15:45' },
 ];
 
 const salesData = [
@@ -148,6 +148,7 @@ export default function SupervisorDashboardPage() {
                 <TableRow>
                   <TableHead>Nama Teknisi</TableHead>
                   <TableHead>Tugas</TableHead>
+                  <TableHead>Tgl & Waktu Progres</TableHead>
                   <TableHead className="w-[30%]">Progres</TableHead>
                 </TableRow>
               </TableHeader>
@@ -156,6 +157,10 @@ export default function SupervisorDashboardPage() {
                   <TableRow key={inst.id}>
                     <TableCell className="font-medium">{inst.technician}</TableCell>
                     <TableCell>{inst.name}</TableCell>
+                    <TableCell>
+                      <div>{new Date(inst.date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric'})}</div>
+                      <div className="text-muted-foreground text-xs">{inst.time}</div>
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Progress value={inst.progress} className="h-2" />
