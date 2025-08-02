@@ -2,7 +2,7 @@
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookText, Wrench, ShoppingCart, Copy } from "lucide-react";
+import { BookText, Wrench, ShoppingCart, Copy, ClipboardCopy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
@@ -49,14 +49,35 @@ export default function JournalPage() {
     });
   };
 
+  const handleCopyAll = () => {
+    const allEntriesText = journalEntries.map(entry => {
+      const date = new Date(entry.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      return `[${entry.type} - ${date}]\n${entry.description}`;
+    }).join('\n\n');
+
+    navigator.clipboard.writeText(`Jurnal Aktivitas\n\n${allEntriesText}`);
+    toast({
+      title: "Semua Tersalin!",
+      description: "Seluruh jurnal aktivitas telah disalin ke clipboard.",
+    });
+  };
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <BookText className="h-6 w-6 text-primary" />
-          Jurnal Aktivitas
-        </CardTitle>
-        <CardDescription>Catatan gabungan dari progres pemasangan dan penjualan.</CardDescription>
+        <div className="flex items-center justify-between">
+            <div className="space-y-1.5">
+                <CardTitle className="flex items-center gap-2">
+                <BookText className="h-6 w-6 text-primary" />
+                Jurnal Aktivitas
+                </CardTitle>
+                <CardDescription>Catatan gabungan dari progres pemasangan dan penjualan.</CardDescription>
+            </div>
+            <Button variant="outline" onClick={handleCopyAll} disabled={journalEntries.length === 0}>
+                <ClipboardCopy className="mr-2 h-4 w-4" />
+                Salin Semua
+            </Button>
+        </div>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
