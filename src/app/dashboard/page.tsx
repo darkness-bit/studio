@@ -172,9 +172,9 @@ export default function SupervisorDashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-                <DollarSign className="h-5 w-5 text-primary" /> Laporan Penjualan CS
+                <DollarSign className="h-5 w-5 text-primary" /> Laporan Penjualan Admin
             </CardTitle>
-            <CardDescription>Ringkasan data penjualan produk yang dikelola oleh tim CS.</CardDescription>
+            <CardDescription>Ringkasan data penjualan produk yang dikelola oleh tim Admin.</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
