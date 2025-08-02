@@ -205,53 +205,10 @@ export default function CommissionPage() {
                         <TabsContent value="sales" className="mt-4">
                             <Card>
                                 <CardHeader>
-                                    <CardTitle>Daftar Penjualan</CardTitle>
+                                    <CardTitle>Tambah Data Penjualan</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="overflow-x-auto">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead>Produk</TableHead>
-                                                    <TableHead>Harga</TableHead>
-                                                    <TableHead>Nama CS</TableHead>
-                                                    <TableHead>Catatan</TableHead>
-                                                    <TableHead className="text-right">Aksi</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {salesData.map((sale) => (
-                                                    <TableRow key={sale.id}>
-                                                        {sale.isEditing ? (
-                                                            <>
-                                                                <TableCell><Input value={tempSaleData[sale.id]?.name ?? sale.name} onChange={e => salesHandlers.handleInputChange(sale.id, 'name', e.target.value)} /></TableCell>
-                                                                <TableCell><Input type="number" value={tempSaleData[sale.id]?.price ?? sale.price} onChange={e => salesHandlers.handleInputChange(sale.id, 'price', e.target.value)} /></TableCell>
-                                                                <TableCell><Input value={tempSaleData[sale.id]?.cs ?? sale.cs} onChange={e => salesHandlers.handleInputChange(sale.id, 'cs', e.target.value)} /></TableCell>
-                                                                <TableCell><Input value={tempSaleData[sale.id]?.note ?? sale.note} onChange={e => salesHandlers.handleInputChange(sale.id, 'note', e.target.value)} /></TableCell>
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <TableCell>{sale.name}</TableCell>
-                                                                <TableCell>Rp{sale.price.toLocaleString('id-ID')}</TableCell>
-                                                                <TableCell>{sale.cs}</TableCell>
-                                                                <TableCell>{sale.note}</TableCell>
-                                                            </>
-                                                        )}
-                                                        <TableCell className="text-right space-x-1">
-                                                            <Button size="icon" variant="ghost" onClick={() => sale.isEditing ? salesHandlers.handleSave(sale.id) : salesHandlers.handleEditToggle(sale)}>
-                                                                {sale.isEditing ? <Save className="h-4 w-4 text-primary" /> : <Pencil className="h-4 w-4 text-primary" />}
-                                                            </Button>
-                                                            <Button size="icon" variant="ghost" onClick={() => salesHandlers.handleDelete(sale.id)}>
-                                                                <Trash2 className="h-4 w-4 text-destructive" />
-                                                            </Button>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
                                     <div className="mt-6 border-t pt-6">
-                                        <h3 className="font-semibold mb-2">Tambah Data Penjualan Baru</h3>
                                          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
                                             <Input placeholder="Nama Produk" value={newSale.name} onChange={(e) => setNewSale(p => ({...p, name: e.target.value}))} />
                                             <Input placeholder="Harga" type="number" value={newSale.price} onChange={(e) => setNewSale(p => ({...p, price: e.target.value}))} />
@@ -428,5 +385,3 @@ export default function CommissionPage() {
         </div>
     );
 }
-
-    
