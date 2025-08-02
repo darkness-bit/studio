@@ -1,6 +1,10 @@
+
+"use client";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookText, Wrench, ShoppingCart } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { BookText, Wrench, ShoppingCart, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 // Data tiruan dari halaman lain
 const installationData = [
@@ -35,6 +39,16 @@ const journalEntries = [
 
 
 export default function JournalPage() {
+  const { toast } = useToast();
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Tersalin!",
+      description: "Deskripsi aktivitas telah disalin ke clipboard.",
+    });
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -56,9 +70,14 @@ export default function JournalPage() {
                    <p className="font-semibold">{entry.type}</p>
                    <p className="text-sm text-muted-foreground">{new Date(entry.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {entry.description}
-                </p>
+                <div className="flex items-center justify-between mt-1">
+                  <p className="text-sm text-muted-foreground">
+                    {entry.description}
+                  </p>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleCopy(entry.description)}>
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             </div>
           ))}
