@@ -45,6 +45,7 @@ export function LoginForm() {
             );
 
             if (user) {
+              localStorage.setItem('currentUser', JSON.stringify(user));
               toast({
                   title: "Login Successful",
                   description: "Welcome back!",
