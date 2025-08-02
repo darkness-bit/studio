@@ -1,165 +1,204 @@
-
 "use client";
 
-import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeftRight, Package, Save, Trash2, PlusCircle, Pencil } from 'lucide-react';
+import { Progress } from "@/components/ui/progress";
+import { Users, Wrench, DollarSign, Package, TrendingUp, TrendingDown } from 'lucide-react';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts"
 
-const initialIncomingStock = [
-  { id: 1, name: 'Produk A', quantity: 50, isEditing: false },
-  { id: 2, name: 'Produk B', quantity: 30, isEditing: false },
-  { id: 3, name: 'Produk C', quantity: 75, isEditing: false },
+const installationData = [
+  { id: 1, name: 'Pemasangan Produk A', progress: 20, technician: 'Budi' },
+  { id: 2, name: 'Pemasangan Produk B', progress: 50, technician: 'Andi' },
+  { id: 3, name: 'Pemasangan Produk C', progress: 0, technician: 'Siti' },
+  { id: 4, name: 'Pemasangan Produk D', progress: 90, technician: 'Eka' },
 ];
 
-const initialOutgoingStock = [
-  { id: 1, name: 'Produk A', quantity: 10, isEditing: false },
-  { id: 2, name: 'Produk D', quantity: 5, isEditing: false },
+const salesData = [
+  { id: 1, name: 'Produk A', price: 150000, sales: 120 },
+  { id: 2, name: 'Produk B', price: 250000, sales: 80 },
+  { id: 3, name: 'Produk C', price: 350000, sales: 50 },
+  { id: 4, name: 'Produk D', price: 450000, sales: 30 },
 ];
 
-type StockItem = {
-    id: number;
-    name: string;
-    quantity: number;
-    isEditing: boolean;
-};
+const chartData = [
+  { month: "Jan", sales: 186, revenue: 80 },
+  { month: "Feb", sales: 305, revenue: 200 },
+  { month: "Mar", sales: 237, revenue: 120 },
+  { month: "Apr", sales: 73, revenue: 190 },
+  { month: "May", sales: 209, revenue: 130 },
+  { month: "Jun", sales: 214, revenue: 140 },
+]
 
+const chartConfig = {
+  sales: {
+    label: "Penjualan",
+    color: "hsl(var(--chart-1))",
+  },
+  revenue: {
+    label: "Pendapatan",
+    color: "hsl(var(--chart-2))",
+  },
+}
 
-export default function StockManagementPage() {
-    const [incomingStock, setIncomingStock] = useState<StockItem[]>(initialIncomingStock);
-    const [outgoingStock, setOutgoingStock] = useState<StockItem[]>(initialOutgoingStock);
-    const [tempQuantity, setTempQuantity] = useState<Record<string, number>>({});
-    const { toast } = useToast();
+export default function SupervisorDashboardPage() {
+  const totalRevenue = salesData.reduce((acc, product) => acc + product.price * product.sales, 0);
+  const averageProgress = installationData.reduce((acc, inst) => acc + inst.progress, 0) / installationData.length;
 
-    const handleEdit = (item: StockItem, type: 'incoming' | 'outgoing') => {
-        const key = `${type}-${item.id}`;
-        if (!item.isEditing) {
-            setTempQuantity(prev => ({ ...prev, [key]: item.quantity }));
-        }
-
-        const updater = (stock: StockItem[]) => stock.map(s => s.id === item.id ? { ...s, isEditing: !s.isEditing } : { ...s, isEditing: false });
-
-        if (type === 'incoming') {
-            setIncomingStock(updater);
-            setOutgoingStock(stock => stock.map(s => ({...s, isEditing: false})))
-        } else {
-            setOutgoingStock(updater);
-            setIncomingStock(stock => stock.map(s => ({...s, isEditing: false})))
-        }
-    };
-
-    const handleQuantityChange = (key: string, value: string) => {
-        setTempQuantity(prev => ({ ...prev, [key]: Number(value) }));
-    };
-
-    const handleSave = (item: StockItem, type: 'incoming' | 'outgoing') => {
-        const key = `${type}-${item.id}`;
-        const newQuantity = tempQuantity[key];
-
-        const updater = (stock: StockItem[]) => stock.map(s => s.id === item.id ? { ...s, quantity: newQuantity, isEditing: false } : s);
-
-        if (type === 'incoming') {
-            setIncomingStock(updater);
-        } else {
-            setOutgoingStock(updater);
-        }
-
-        toast({
-            title: "Stok Diperbarui",
-            description: `Jumlah untuk ${item.name} telah disimpan.`,
-        });
-    };
-
-    const StockTable = ({ type, data }: { type: 'incoming' | 'outgoing', data: StockItem[] }) => (
-        <Table>
-            <TableHeader>
-                <TableRow>
-                    <TableHead><Package className="inline-block h-4 w-4 mr-2" />Nama Produk</TableHead>
-                    <TableHead className="w-[150px]">Jumlah</TableHead>
-                    <TableHead className="text-right">Aksi</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {data.map((item) => {
-                    const key = `${type}-${item.id}`;
-                    return (
-                        <TableRow key={item.id}>
-                            <TableCell className="font-medium">{item.name}</TableCell>
-                            <TableCell>
-                                {item.isEditing ? (
-                                    <Input
-                                        type="number"
-                                        value={tempQuantity[key] || ''}
-                                        onChange={(e) => handleQuantityChange(key, e.target.value)}
-                                        className="w-24"
-                                    />
-                                ) : (
-                                    item.quantity
-                                )}
-                            </TableCell>
-                            <TableCell className="text-right">
-                                {item.isEditing ? (
-                                    <Button size="icon" variant="ghost" onClick={() => handleSave(item, type)}>
-                                        <Save className="h-4 w-4 text-primary" />
-                                    </Button>
-                                ) : (
-                                    <Button size="icon" variant="ghost" onClick={() => handleEdit(item, type)}>
-                                        <Pencil className="h-4 w-4 text-primary" />
-                                    </Button>
-                                )}
-                            </TableCell>
-                        </TableRow>
-                    );
-                })}
-            </TableBody>
-        </Table>
-    );
-
-    return (
-        <Card className="shadow-lg">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <ArrowLeftRight className="h-6 w-6 text-primary" />
-                    Manajemen Stok Barang
-                </CardTitle>
-                <CardDescription>
-                    Kelola stok barang yang masuk dan keluar secara manual.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Tabs defaultValue="incoming">
-                    <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="incoming">Barang Masuk</TabsTrigger>
-                        <TabsTrigger value="outgoing">Barang Keluar</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="incoming">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Daftar Barang Masuk</CardTitle>
-                                <CardDescription>Catat semua barang yang masuk ke gudang.</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <StockTable type="incoming" data={incomingStock} />
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
-                    <TabsContent value="outgoing">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Daftar Barang Keluar</CardTitle>
-                                <CardDescription>Catat semua barang yang keluar dari gudang.</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <StockTable type="outgoing" data={outgoingStock} />
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
-                </Tabs>
-            </CardContent>
+  return (
+    <div className="flex flex-col gap-6">
+       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Total Pendapatan
+            </CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">Rp{totalRevenue.toLocaleString('id-ID')}</div>
+            <p className="text-xs text-muted-foreground">
+              +20.1% dari bulan lalu
+            </p>
+          </CardContent>
         </Card>
-    );
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Total Penjualan
+            </CardTitle>
+            <Package className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">+{salesData.reduce((acc, p) => acc + p.sales, 0)}</div>
+            <p className="text-xs text-muted-foreground">
+              +180.1% dari bulan lalu
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Progres Pemasangan</CardTitle>
+            <Wrench className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{averageProgress.toFixed(0)}%</div>
+            <p className="text-xs text-muted-foreground">
+              Rata-rata progres semua teknisi
+            </p>
+          </CardContent>
+        </Card>
+         <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Teknisi Aktif
+            </CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">+{installationData.length}</div>
+            <p className="text-xs text-muted-foreground">
+              Total teknisi yang bekerja
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+       <Card>
+        <CardHeader>
+          <CardTitle>Grafik Penjualan & Pendapatan</CardTitle>
+          <CardDescription>Ringkasan penjualan dan pendapatan selama 6 bulan terakhir.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <div className="h-[300px]">
+                 <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                        dataKey="month"
+                        tickLine={false}
+                        tickMargin={10}
+                        axisLine={false}
+                        tickFormatter={(value) => value.slice(0, 3)}
+                    />
+                    <YAxis />
+                    <Tooltip
+                        cursor={false}
+                        content={<ChartTooltipContent indicator="dot" />}
+                    />
+                    <Legend />
+                    <Bar dataKey="sales" fill="var(--color-sales)" radius={4} />
+                    <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
+                    </BarChart>
+                </ResponsiveContainer>
+            </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+                <Wrench className="h-5 w-5 text-primary" /> Progres Teknisi
+            </CardTitle>
+            <CardDescription>Lacak progres pemasangan yang sedang dikerjakan oleh teknisi.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nama Teknisi</TableHead>
+                  <TableHead>Tugas</TableHead>
+                  <TableHead className="w-[30%]">Progres</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {installationData.map((inst) => (
+                  <TableRow key={inst.id}>
+                    <TableCell className="font-medium">{inst.technician}</TableCell>
+                    <TableCell>{inst.name}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Progress value={inst.progress} className="h-2" />
+                        <span className="text-xs text-muted-foreground">{inst.progress}%</span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+                <DollarSign className="h-5 w-5 text-primary" /> Laporan Penjualan CS
+            </CardTitle>
+            <CardDescription>Ringkasan data penjualan produk yang dikelola oleh tim CS.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nama Produk</TableHead>
+                  <TableHead>Harga</TableHead>
+                  <TableHead>Terjual</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {salesData.map((product) => (
+                  <TableRow key={product.id}>
+                    <TableCell className="font-medium">{product.name}</TableCell>
+                    <TableCell>Rp{product.price.toLocaleString('id-ID')}</TableCell>
+                    <TableCell>{product.sales} unit</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
 }

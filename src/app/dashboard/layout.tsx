@@ -1,8 +1,8 @@
 import { SidebarProvider, Sidebar, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarTrigger, SidebarContent, SidebarInset, SidebarFooter } from "@/components/ui/sidebar";
-import { Home, ShoppingCart, LogOut, SlidersHorizontal, Package } from "lucide-react";
+import { User, ShoppingCart, LogOut, SlidersHorizontal, Package, Wrench } from "lucide-react";
 import Link from 'next/link';
 import { Logo } from "@/components/Logo";
-import { Sheet, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
 export default function DashboardLayout({
   children,
@@ -20,8 +20,8 @@ export default function DashboardLayout({
             <SidebarMenuItem>
               <SidebarMenuButton href="/dashboard" asChild>
                 <Link href="/dashboard">
-                  <Package />
-                  Stock Barang
+                  <User />
+                  Supervisor
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -29,15 +29,23 @@ export default function DashboardLayout({
               <SidebarMenuButton href="/dashboard/sales" asChild>
                 <Link href="/dashboard/sales">
                   <ShoppingCart />
-                  Penjualan
+                  CS
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
              <SidebarMenuItem>
               <SidebarMenuButton href="/dashboard/installation-progress" asChild>
                 <Link href="/dashboard/installation-progress">
-                  <SlidersHorizontal />
-                  Progres Pemasangan
+                  <Wrench />
+                  Teknisi
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+             <SidebarMenuItem>
+              <SidebarMenuButton href="/dashboard/stock" asChild>
+                <Link href="/dashboard/stock">
+                  <Package />
+                  Stock Barang
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -60,7 +68,60 @@ export default function DashboardLayout({
         <header className="p-4 flex items-center gap-2 md:hidden border-b sticky top-0 bg-background z-10">
           <SidebarTrigger />
           <Sheet>
-            <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
+            <SheetContent className="p-0">
+               <SidebarHeader>
+                  <Logo />
+                </SidebarHeader>
+                 <SidebarContent>
+                    <SidebarMenu>
+                       <SidebarMenuItem>
+                        <SidebarMenuButton href="/dashboard" asChild>
+                          <Link href="/dashboard">
+                            <User />
+                            Supervisor
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                      <SidebarMenuItem>
+                        <SidebarMenuButton href="/dashboard/sales" asChild>
+                          <Link href="/dashboard/sales">
+                            <ShoppingCart />
+                            CS
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                      <SidebarMenuItem>
+                        <SidebarMenuButton href="/dashboard/installation-progress" asChild>
+                          <Link href="/dashboard/installation-progress">
+                            <Wrench />
+                            Teknisi
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                       <SidebarMenuItem>
+                        <SidebarMenuButton href="/dashboard/stock" asChild>
+                          <Link href="/dashboard/stock">
+                            <Package />
+                            Stock Barang
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    </SidebarMenu>
+                  </SidebarContent>
+                  <SidebarFooter>
+                    <SidebarMenu>
+                      <SidebarMenuItem>
+                          <SidebarMenuButton href="/login" asChild>
+                            <Link href="/login">
+                              <LogOut />
+                              Log Out
+                            </Link>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                  </SidebarFooter>
+              <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
+            </SheetContent>
           </Sheet>
           <h2 className="text-lg font-semibold">MMSBIZ</h2>
         </header>
