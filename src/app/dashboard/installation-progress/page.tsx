@@ -4,7 +4,6 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -20,18 +19,23 @@ export default function InstallationProgressPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    setInstallations(getInstallationData());
+    // Filter out installations that are already 100% complete
+    setInstallations(getInstallationData().filter(inst => inst.progress < 100));
   }, []);
 
-  const refreshData = () => setInstallations(getInstallationData());
-
-  const handleProgressChange = (id: number, value: number[]) => {
+  const refreshData = () => {
+    // Also filter here when refreshing data
+    setInstallations(getInstallationData().filter(inst => inst.progress < 100));
+  }
+  
+  const handleProgressChange = (id: number, value: string) => {
+    const progress = parseInt(value, 10);
     const now = new Date();
     const formattedTime = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
     const formattedDate = now.toISOString().split('T')[0];
 
     setInstallations(installations.map(inst => 
-      inst.id === id ? { ...inst, progress: value[0], time: formattedTime, date: formattedDate } : inst
+      inst.id === id ? { ...inst, progress: isNaN(progress) ? 0 : Math.max(0, Math.min(100, progress)), time: formattedTime, date: formattedDate } : inst
     ));
   };
   
@@ -68,21 +72,28 @@ export default function InstallationProgressPage() {
     
     // If we are in edit mode, we use the temp data
     const editedData = tempData[id];
-    if (installationToSave.isEditing && editedData) {
-        updateInstallation(id, { ...installationToSave, ...editedData, isEditing: false });
-         toast({
-          title: "Informasi Diperbarui",
-          description: `Data pemasangan telah diperbarui.`,
-      });
-    } else { // Otherwise, just save the progress
-      updateInstallation(id, { ...installationToSave });
-      toast({
-          title: "Progres Disimpan",
-          description: `Progres untuk pemasangan di "${installationToSave.location}" telah diperbarui menjadi ${installationToSave.progress}%.`,
-      });
+
+    const dataToUpdate = installationToSave.isEditing && editedData 
+      ? { ...installationToSave, ...editedData, isEditing: false }
+      : { ...installationToSave };
+
+    updateInstallation(id, dataToUpdate);
+    
+    if (dataToUpdate.progress === 100) {
+        toast({
+            title: "Tugas Selesai",
+            description: `Tugas di "${dataToUpdate.location}" telah selesai dan dihapus dari daftar.`,
+        });
+    } else {
+        toast({
+            title: installationToSave.isEditing ? "Informasi Diperbarui" : "Progres Disimpan",
+            description: installationToSave.isEditing 
+                ? `Data pemasangan telah diperbarui.`
+                : `Progres untuk pemasangan di "${dataToUpdate.location}" telah diperbarui menjadi ${dataToUpdate.progress}%.`,
+        });
     }
 
-    refreshData();
+    refreshData(); // This will re-filter the list, removing 100% completed tasks
     setTempData(prev => { const ns = {...prev}; delete ns[id]; return ns; });
   };
 
@@ -142,7 +153,7 @@ export default function InstallationProgressPage() {
                 <TableHead><Package className="inline-block h-4 w-4 mr-2" />Jenis Barang</TableHead>
                 <TableHead><User className="inline-block h-4 w-4 mr-2" />Teknisi</TableHead>
                 <TableHead><Calendar className="inline-block h-4 w-4 mr-2" />Tgl & Waktu Progres</TableHead>
-                <TableHead className="w-[30%]">Progres</TableHead>
+                <TableHead className="w-[20%]">Progres</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
@@ -152,7 +163,7 @@ export default function InstallationProgressPage() {
                   <TableCell className="font-medium">
                     {installation.isEditing ? (
                       <Input
-                        value={tempData[installation.id]?.location || ''}
+                        value={tempData[installation.id]?.location ?? installation.location}
                         onChange={(e) => handleInputChange(installation.id, 'location', e.target.value)}
                         className="w-40"
                       />
@@ -163,7 +174,7 @@ export default function InstallationProgressPage() {
                   <TableCell>
                     {installation.isEditing ? (
                       <Input
-                        value={tempData[installation.id]?.itemType || ''}
+                        value={tempData[installation.id]?.itemType ?? installation.itemType}
                         onChange={(e) => handleInputChange(installation.id, 'itemType', e.target.value)}
                         className="w-40"
                       />
@@ -174,7 +185,7 @@ export default function InstallationProgressPage() {
                   <TableCell>
                     {installation.isEditing ? (
                       <Input
-                        value={tempData[installation.id]?.technician || ''}
+                        value={tempData[installation.id]?.technician ?? installation.technician}
                         onChange={(e) => handleInputChange(installation.id, 'technician', e.target.value)}
                         className="w-32"
                       />
@@ -187,7 +198,7 @@ export default function InstallationProgressPage() {
                       <Input
                         type="text"
                         placeholder="Mulai - Selesai"
-                        value={tempData[installation.id]?.time || ''}
+                        value={tempData[installation.id]?.time ?? installation.time}
                         onChange={(e) => handleInputChange(installation.id, 'time', e.target.value)}
                         className="w-32"
                       />
@@ -199,15 +210,16 @@ export default function InstallationProgressPage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-4">
-                        <Slider
-                            value={[installation.progress]}
-                            onValueChange={(value) => handleProgressChange(installation.id, value)}
-                            max={100}
-                            step={1}
-                            className="w-full"
-                        />
-                        <span className="font-semibold w-12 text-right">{installation.progress}%</span>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        value={installation.progress}
+                        onChange={(e) => handleProgressChange(installation.id, e.target.value)}
+                        max={100}
+                        min={0}
+                        className="w-20 text-center"
+                      />
+                      <span className="font-semibold">%</span>
                     </div>
                   </TableCell>
                   <TableCell className="text-right space-x-2">
@@ -257,5 +269,3 @@ export default function InstallationProgressPage() {
     </div>
   );
 }
-
-    
