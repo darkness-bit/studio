@@ -136,13 +136,12 @@ export default function StockManagementPage() {
         refreshData();
     };
 
-    const handleNewItemChange = (type: 'incoming' | 'outgoing', field: keyof NewStockItem, value: string) => {
-        const setter = type === 'incoming' ? setNewIncomingItem : setNewOutgoingItem;
+    const handleNewItemChange = (setter: React.Dispatch<React.SetStateAction<NewStockItem>>, field: keyof NewStockItem, value: string) => {
         setter(prev => ({...prev, [field]: value}));
     };
 
      const handleStockItemSelect = (itemName: string) => {
-        handleNewItemChange('outgoing', 'name', itemName);
+        setNewOutgoingItem(prev => ({...prev, name: itemName}));
         setPopoverOpen(false);
     }
 
@@ -253,10 +252,12 @@ export default function StockManagementPage() {
         </Table>
     );
 
-    const AddItemForm = ({ type, itemState, onItemChange }: { type: 'incoming' | 'outgoing', itemState: NewStockItem, onItemChange: (field: keyof NewStockItem, value: string) => void }) => {
+    const AddItemForm = ({ type }: { type: 'incoming' | 'outgoing' }) => {
         if(isReadOnly) return null;
 
         const title = type === 'incoming' ? 'Tambah Barang Masuk' : 'Tambah Barang Keluar';
+        const itemState = type === 'incoming' ? newIncomingItem : newOutgoingItem;
+        const setter = type === 'incoming' ? setNewIncomingItem : setNewOutgoingItem;
 
         return (
             <Card className="mt-6">
@@ -274,7 +275,7 @@ export default function StockManagementPage() {
                                             <Input
                                                 placeholder="Ketik atau pilih produk..."
                                                 value={itemState.name}
-                                                onChange={(e) => onItemChange('name', e.target.value)}
+                                                onChange={(e) => handleNewItemChange(setter, 'name', e.target.value)}
                                                 className="pr-10"
                                             />
                                             <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8">
@@ -293,7 +294,7 @@ export default function StockManagementPage() {
                                                             key={item.name}
                                                             value={item.name}
                                                             onSelect={(currentValue) => {
-                                                                onItemChange('name', currentValue === item.name ? "" : currentValue)
+                                                                handleNewItemChange(setter, 'name', currentValue === item.name ? "" : currentValue)
                                                                 setPopoverOpen(false)
                                                             }}
                                                         >
@@ -306,12 +307,12 @@ export default function StockManagementPage() {
                                     </PopoverContent>
                                 </Popover>
                             ) : (
-                                <Input placeholder="Nama Produk" value={itemState.name} onChange={(e) => onItemChange('name', e.target.value)} />
+                                <Input placeholder="Nama Produk" value={itemState.name} onChange={(e) => handleNewItemChange(setter, 'name', e.target.value)} />
                             )}
                         </div>
                         <div className="space-y-2">
                             <label className="text-sm font-medium">Jumlah</label>
-                            <Input type="number" placeholder="Jumlah" value={itemState.quantity} onChange={(e) => onItemChange('quantity', e.target.value)} />
+                            <Input type="number" placeholder="Jumlah" value={itemState.quantity} onChange={(e) => handleNewItemChange(setter, 'quantity', e.target.value)} />
                         </div>
                         <Button onClick={() => handleAddNewItem(type)} className="self-end">
                             <PlusCircle className="mr-2 h-4 w-4" /> Tambah
@@ -389,11 +390,7 @@ export default function StockManagementPage() {
                                 </CardHeader>
                                 <CardContent>
                                     <StockTable type="incoming" data={incomingStock} />
-                                    <AddItemForm 
-                                        type="incoming" 
-                                        itemState={newIncomingItem} 
-                                        onItemChange={(field, value) => handleNewItemChange('incoming', field, value)} 
-                                    />
+                                    <AddItemForm type="incoming" />
                                 </CardContent>
                             </Card>
                         </TabsContent>
@@ -405,11 +402,7 @@ export default function StockManagementPage() {
                                 </CardHeader>
                                 <CardContent>
                                     <StockTable type="outgoing" data={outgoingStock} />
-                                    <AddItemForm 
-                                        type="outgoing"
-                                        itemState={newOutgoingItem}
-                                        onItemChange={(field, value) => handleNewItemChange('outgoing', field, value)}
-                                    />
+                                    <AddItemForm type="outgoing" />
                                 </CardContent>
                             </Card>
                         </TabsContent>
