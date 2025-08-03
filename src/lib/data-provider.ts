@@ -69,8 +69,8 @@ const getFromStorage = <T>(key: string, initialData: T[]): T[] => {
       window.localStorage.setItem(key, JSON.stringify(initialData));
       return initialData;
     }
-  } catch (error) {
-    console.error(`Error reading from localStorage key “${key}”:`, error);
+  } catch (error: any) {
+    console.error(`Error reading from localStorage key "${key}":`, error); // Log the error
     return initialData;
   }
 };
