@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeftRight, Package, Save, Trash2, PlusCircle, Pencil, Archive } from 'lucide-react';
+import { ArrowLeftRight, Package, Save, Trash2, PlusCircle, Pencil, Archive, ChevronsUpDown } from 'lucide-react';
 import { getIncomingStock, getOutgoingStock, addStockItem, updateStockItem, deleteStockItem, StockItem } from '@/lib/data-provider';
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 
 type NewStockItem = {
@@ -31,6 +33,7 @@ export default function StockManagementPage() {
     const [tempData, setTempData] = useState<Record<string, Partial<StockItem>>>({});
     const [newIncomingItem, setNewIncomingItem] = useState<NewStockItem>({ name: '', quantity: '' });
     const [newOutgoingItem, setNewOutgoingItem] = useState<NewStockItem>({ name: '', quantity: '' });
+    const [popoverOpen, setPopoverOpen] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -133,6 +136,11 @@ export default function StockManagementPage() {
         setter(prev => ({...prev, [field]: value}));
     };
 
+     const handleStockItemSelect = (itemName: string) => {
+        handleNewItemChange('outgoing', 'name', itemName);
+        setPopoverOpen(false);
+    }
+
     const handleAddNewItem = (type: 'incoming' | 'outgoing') => {
         const newItem = type === 'incoming' ? newIncomingItem : newOutgoingItem;
         const formSetter = type === 'incoming' ? setNewIncomingItem : setNewOutgoingItem;
@@ -149,17 +157,10 @@ export default function StockManagementPage() {
 
         if (type === 'outgoing') {
             const stockIn = incomingStock.find(item => item.name.toLowerCase() === newItem.name.toLowerCase());
-            if (!stockIn || stockIn.quantity < newStockItem.quantity) {
+            if (stockIn && stockIn.quantity < newStockItem.quantity) {
                  toast({ variant: "destructive", title: "Stok Tidak Cukup", description: `Stok untuk ${newItem.name} tidak mencukupi.` });
                  return;
             }
-            // Logic to decrease incoming stock is now handled in addStockItem
-             const updatedIncoming = getIncomingStock().map(item => 
-                item.name.toLowerCase() === newItem.name.toLowerCase()
-                ? { ...item, quantity: item.quantity - newStockItem.quantity }
-                : item
-             );
-             updateStockItem('incoming', stockIn.id, { quantity: stockIn.quantity - newStockItem.quantity })
         }
         
         addStockItem(type, newStockItem);
@@ -247,7 +248,44 @@ export default function StockManagementPage() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                          <div className="space-y-2">
                             <label className="text-sm font-medium">Nama Produk</label>
-                            <Input placeholder="Nama Produk" value={itemState.name} onChange={(e) => handleNewItemChange(type, 'name', e.target.value)} />
+                            {type === 'outgoing' ? (
+                                 <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+                                    <PopoverTrigger asChild>
+                                        <div className="relative">
+                                            <Input
+                                                placeholder="Ketik atau pilih produk..."
+                                                value={newOutgoingItem.name}
+                                                onChange={(e) => handleNewItemChange('outgoing', 'name', e.target.value)}
+                                                className="pr-10"
+                                            />
+                                            <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8">
+                                                <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
+                                            </Button>
+                                        </div>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="p-0 w-[--radix-popover-trigger-width]">
+                                        <Command>
+                                            <CommandInput placeholder="Cari produk di stok..." />
+                                            <CommandList>
+                                                <CommandEmpty>Produk tidak ditemukan.</CommandEmpty>
+                                                <CommandGroup>
+                                                    {incomingStock.map((item) => (
+                                                        <CommandItem
+                                                            key={item.id}
+                                                            value={item.name}
+                                                            onSelect={() => handleStockItemSelect(item.name)}
+                                                        >
+                                                            {item.name} (Stok: {item.quantity})
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
+                            ) : (
+                                <Input placeholder="Nama Produk" value={itemState.name} onChange={(e) => handleNewItemChange(type, 'name', e.target.value)} />
+                            )}
                         </div>
                         <div className="space-y-2">
                             <label className="text-sm font-medium">Jumlah</label>

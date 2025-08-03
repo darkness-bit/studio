@@ -95,36 +95,7 @@ export const addSale = (newSale: Omit<Sale, 'id' | 'orderDate'>) => {
   saveToStorage('salesData', [...sales, saleToAdd]);
 
   // Update stock
-  const incomingStock = getIncomingStock();
-  const outgoingStock = getOutgoingStock();
-  const saleQuantity = newSale.quantity;
-
-  const stockItem = incomingStock.find(item => item.name.toLowerCase() === newSale.name.toLowerCase());
-
-  // Always record to outgoing stock
-  const existingOutgoing = outgoingStock.find(item => item.name.toLowerCase() === newSale.name.toLowerCase());
-  if (existingOutgoing) {
-      const updatedOutgoingStock = outgoingStock.map(item =>
-          item.id === existingOutgoing.id ? { ...item, quantity: item.quantity + saleQuantity } : item
-      );
-      saveToStorage('outgoingStock', updatedOutgoingStock);
-  } else {
-      const newOutgoingItem: StockItem = {
-          id: Date.now(),
-          name: newSale.name,
-          quantity: saleQuantity,
-          isEditing: false,
-      };
-      saveToStorage('outgoingStock', [...outgoingStock, newOutgoingItem]);
-  }
-
-  // If item exists in incoming stock, decrease its quantity
-  if (stockItem) {
-    const updatedIncomingStock = incomingStock.map(item =>
-      item.id === stockItem.id ? { ...item, quantity: Math.max(0, item.quantity - saleQuantity) } : item
-    );
-    saveToStorage('incomingStock', updatedIncomingStock.filter(item => item.quantity > 0)); // Remove if quantity is 0
-  }
+  addStockItem('outgoing', { name: newSale.name, quantity: newSale.quantity });
 };
 
 export const updateSale = (id: number, updatedData: Partial<Omit<Sale, 'id'>>) => {
@@ -175,12 +146,22 @@ export const addStockItem = (type: 'incoming' | 'outgoing', item: Omit<StockItem
     const key = type === 'incoming' ? 'incomingStock' : 'outgoingStock';
 
     const existingItem = stockList.find(i => i.name.toLowerCase() === item.name.toLowerCase());
+    
     if(existingItem) {
         const updatedList = stockList.map(i => i.id === existingItem.id ? {...i, quantity: i.quantity + item.quantity} : i);
         saveToStorage(key, updatedList);
     } else {
         const newItem: StockItem = {...item, id: Date.now(), isEditing: false };
         saveToStorage(key, [...stockList, newItem]);
+    }
+
+    if (type === 'outgoing') {
+      const incomingStock = getIncomingStock();
+      const stockToReduce = incomingStock.find(i => i.name.toLowerCase() === item.name.toLowerCase());
+      if (stockToReduce) {
+        const newQuantity = stockToReduce.quantity - item.quantity;
+        updateStockItem('incoming', stockToReduce.id, { quantity: newQuantity });
+      }
     }
 };
 
@@ -209,3 +190,4 @@ export const clearCompletedData = () => {
     saveToStorage('salesData', []); // Clear all sales
     saveToStorage('installationData', remainingInstallations); // Keep only ongoing installations
 }
+

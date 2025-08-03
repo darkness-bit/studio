@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -8,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Pen, Save, Trash2, Calendar, ShoppingCart, DollarSign, PlusCircle, MessageSquare, PackageCheck, ChevronsUpDown } from "lucide-react";
-import { getSalesData, addSale, updateSale, deleteSale, type Sale, getIncomingStock, StockItem } from '@/lib/data-provider';
+import { getSalesData, addSale, updateSale, deleteSale, type Sale, getIncomingStock, type StockItem } from '@/lib/data-provider';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
@@ -26,7 +27,7 @@ export default function SalesPage() {
 
   const refreshData = () => {
     setProducts(getSalesData());
-    setIncomingStock(getIncomingStock());
+    setIncomingStock(getIncomingStock().filter(item => item.quantity > 0));
   }
 
   const handleEdit = (product: Sale) => {
@@ -104,6 +105,17 @@ export default function SalesPage() {
       });
       return;
     }
+    
+    const stockItem = incomingStock.find(item => item.name.toLowerCase() === newOrder.name.toLowerCase());
+    if (stockItem && stockItem.quantity < Number(newOrder.quantity)) {
+        toast({
+            variant: "destructive",
+            title: "Stok Tidak Cukup",
+            description: `Stok untuk ${newOrder.name} hanya tersisa ${stockItem.quantity}.`,
+        });
+        return;
+    }
+
 
     addSale({
       name: newOrder.name,
@@ -164,7 +176,7 @@ export default function SalesPage() {
                                 ) : (
                                   <>
                                     <TableCell className="font-medium">{product.name}</TableCell>
-                                    <TableCell>{product.orderDate}</TableCell>
+                                    <TableCell>{new Date(product.orderDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric'})}</TableCell>
                                     <TableCell>{product.price.toLocaleString('id-ID')}</TableCell>
                                     <TableCell>{product.quantity}</TableCell>
                                     <TableCell>{product.note}</TableCell>
@@ -256,4 +268,5 @@ export default function SalesPage() {
     </div>
   );
 }
+
 
