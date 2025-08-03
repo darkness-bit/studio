@@ -69,14 +69,6 @@ export function ChatAssistant() {
     return (
         <>
             <div className="fixed bottom-6 right-6 z-50">
-                <Button
-                    onClick={() => setIsOpen(!isOpen)}
-                    size="icon"
-                    className="rounded-full w-16 h-16 bg-primary hover:bg-primary/90 shadow-lg"
-                    aria-label="Toggle chat assistant"
-                >
-                    {isOpen ? <X className="h-8 w-8" /> : <MessageCircle className="h-8 w-8" />}
-                </Button>
             </div>
 
             {isOpen && (
