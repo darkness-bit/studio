@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeftRight, Package, Save, Trash2, PlusCircle, Pencil } from 'lucide-react';
+import { ArrowLeftRight, Package, Save, Trash2, PlusCircle, Pencil, Archive } from 'lucide-react';
 import { getIncomingStock, getOutgoingStock, addStockItem, updateStockItem, deleteStockItem, StockItem } from '@/lib/data-provider';
 
 
@@ -18,9 +18,16 @@ type NewStockItem = {
     quantity: string;
 }
 
+type TotalStockItem = {
+    name: string;
+    totalQuantity: number;
+}
+
+
 export default function StockManagementPage() {
     const [incomingStock, setIncomingStock] = useState<StockItem[]>([]);
     const [outgoingStock, setOutgoingStock] = useState<StockItem[]>([]);
+    const [totalStock, setTotalStock] = useState<TotalStockItem[]>([]);
     const [tempData, setTempData] = useState<Record<string, Partial<StockItem>>>({});
     const [newIncomingItem, setNewIncomingItem] = useState<NewStockItem>({ name: '', quantity: '' });
     const [newOutgoingItem, setNewOutgoingItem] = useState<NewStockItem>({ name: '', quantity: '' });
@@ -30,10 +37,36 @@ export default function StockManagementPage() {
         refreshData();
     }, [])
 
+    useEffect(() => {
+        calculateTotalStock();
+    }, [incomingStock, outgoingStock]);
+
+
     const refreshData = () => {
         setIncomingStock(getIncomingStock());
         setOutgoingStock(getOutgoingStock());
     }
+
+    const calculateTotalStock = () => {
+        const stockMap = new Map<string, number>();
+
+        incomingStock.forEach(item => {
+            const name = item.name.toLowerCase();
+            stockMap.set(name, (stockMap.get(name) || 0) + item.quantity);
+        });
+
+        outgoingStock.forEach(item => {
+            const name = item.name.toLowerCase();
+            stockMap.set(name, (stockMap.get(name) || 0) - item.quantity);
+        });
+
+        const totals: TotalStockItem[] = Array.from(stockMap.entries()).map(([name, totalQuantity]) => ({
+             name: incomingStock.find(i => i.name.toLowerCase() === name)?.name || outgoingStock.find(o => o.name.toLowerCase() === name)?.name || name,
+             totalQuantity
+        }));
+        
+        setTotalStock(totals);
+    };
 
     const handleEditToggle = (item: StockItem, type: 'incoming' | 'outgoing') => {
         const isEditing = !item.isEditing;
@@ -229,6 +262,33 @@ export default function StockManagementPage() {
         )
     }
 
+    const TotalStockTable = ({ data }: { data: TotalStockItem[] }) => (
+         <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead><Package className="inline-block h-4 w-4 mr-2" />Nama Produk</TableHead>
+                    <TableHead className="w-[150px] text-right">Sisa Stok</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                 {data.map((item, index) => (
+                    <TableRow key={index}>
+                        <TableCell className="font-medium">{item.name}</TableCell>
+                        <TableCell className="text-right font-semibold">{item.totalQuantity}</TableCell>
+                    </TableRow>
+                ))}
+                 {data.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={2} className="text-center text-muted-foreground py-8">
+                            Tidak ada data stok.
+                        </TableCell>
+                    </TableRow>
+                )}
+            </TableBody>
+        </Table>
+    )
+
+
     return (
         <Card className="shadow-lg">
             <CardHeader>
@@ -242,9 +302,10 @@ export default function StockManagementPage() {
             </CardHeader>
             <CardContent>
                 <Tabs defaultValue="incoming">
-                    <TabsList className="grid w-full grid-cols-2">
+                    <TabsList className="grid w-full grid-cols-3">
                         <TabsTrigger value="incoming">Barang Masuk</TabsTrigger>
                         <TabsTrigger value="outgoing">Barang Keluar</TabsTrigger>
+                        <TabsTrigger value="total">Total Barang</TabsTrigger>
                     </TabsList>
                     <TabsContent value="incoming">
                         <Card>
@@ -270,8 +331,21 @@ export default function StockManagementPage() {
                             </CardContent>
                         </Card>
                     </TabsContent>
+                    <TabsContent value="total">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2"><Archive className="h-5 w-5"/>Total Stok Saat Ini</CardTitle>
+                                <CardDescription>Ringkasan sisa stok dari semua barang di gudang.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <TotalStockTable data={totalStock} />
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
                 </Tabs>
             </CardContent>
         </Card>
     );
 }
+
+    
