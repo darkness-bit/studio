@@ -7,13 +7,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Pen, Save, Trash2, Calendar, ShoppingCart, DollarSign, PlusCircle, MessageSquare, PackageCheck } from "lucide-react";
-import { getSalesData, addSale, updateSale, deleteSale, type Sale } from '@/lib/data-provider';
+import { Pen, Save, Trash2, Calendar, ShoppingCart, DollarSign, PlusCircle, MessageSquare, PackageCheck, ChevronsUpDown } from "lucide-react";
+import { getSalesData, addSale, updateSale, deleteSale, type Sale, getIncomingStock, StockItem } from '@/lib/data-provider';
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 export default function SalesPage() {
   const [products, setProducts] = useState<Sale[]>([]);
   const [tempData, setTempData] = useState<Record<number, Partial<Omit<Sale, 'id'>>>>({});
   const [newOrder, setNewOrder] = useState({ name: '', price: '', quantity: '1', note: '' });
+  const [incomingStock, setIncomingStock] = useState<StockItem[]>([]);
+  const [popoverOpen, setPopoverOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -22,6 +26,7 @@ export default function SalesPage() {
 
   const refreshData = () => {
     setProducts(getSalesData());
+    setIncomingStock(getIncomingStock());
   }
 
   const handleEdit = (product: Sale) => {
@@ -84,6 +89,11 @@ export default function SalesPage() {
   const handleNewOrderChange = (field: keyof typeof newOrder, value: string) => {
     setNewOrder(prev => ({ ...prev, [field]: value }));
   };
+  
+  const handleStockItemSelect = (itemName: string) => {
+    handleNewOrderChange('name', itemName);
+    setPopoverOpen(false);
+  }
 
   const handleAddNewOrder = () => {
     if (!newOrder.name || !newOrder.price || !newOrder.quantity || Number(newOrder.quantity) <= 0) {
@@ -190,7 +200,40 @@ export default function SalesPage() {
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
                     <div className="space-y-2 col-span-2">
                         <label className="text-sm font-medium">Produk yg Terjual</label>
-                        <Input placeholder="Nama Produk" value={newOrder.name} onChange={(e) => handleNewOrderChange('name', e.target.value)} />
+                        <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+                            <PopoverTrigger asChild>
+                                <div className="relative">
+                                    <Input
+                                        placeholder="Ketik atau pilih produk..."
+                                        value={newOrder.name}
+                                        onChange={(e) => handleNewOrderChange('name', e.target.value)}
+                                        className="pr-10"
+                                    />
+                                    <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8">
+                                        <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
+                                    </Button>
+                                </div>
+                            </PopoverTrigger>
+                            <PopoverContent className="p-0 w-[--radix-popover-trigger-width]">
+                                <Command>
+                                    <CommandInput placeholder="Cari produk di stok..." />
+                                    <CommandList>
+                                        <CommandEmpty>Produk tidak ditemukan.</CommandEmpty>
+                                        <CommandGroup>
+                                            {incomingStock.map((item) => (
+                                                <CommandItem
+                                                    key={item.id}
+                                                    value={item.name}
+                                                    onSelect={() => handleStockItemSelect(item.name)}
+                                                >
+                                                    {item.name} (Stok: {item.quantity})
+                                                </CommandItem>
+                                            ))}
+                                        </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
                     </div>
                     <div className="space-y-2">
                         <label className="text-sm font-medium">Harga (Rp)</label>
@@ -213,3 +256,4 @@ export default function SalesPage() {
     </div>
   );
 }
+
