@@ -7,15 +7,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Pen, Save, Trash2, Calendar, ShoppingCart, DollarSign, PlusCircle, MessageSquare } from "lucide-react";
-import { getSalesData, addSale, updateSale, deleteSale, type Sale, getIncomingStock, type StockItem } from '@/lib/data-provider';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Pen, Save, Trash2, Calendar, ShoppingCart, DollarSign, PlusCircle, MessageSquare, PackageCheck } from "lucide-react";
+import { getSalesData, addSale, updateSale, deleteSale, type Sale } from '@/lib/data-provider';
 
 export default function SalesPage() {
   const [products, setProducts] = useState<Sale[]>([]);
-  const [stockItems, setStockItems] = useState<StockItem[]>([]);
   const [tempData, setTempData] = useState<Record<number, Partial<Omit<Sale, 'id'>>>>({});
-  const [newOrder, setNewOrder] = useState({ name: '', price: '', note: '' });
+  const [newOrder, setNewOrder] = useState({ name: '', price: '', quantity: '1', note: '' });
   const { toast } = useToast();
 
   useEffect(() => {
@@ -24,7 +22,6 @@ export default function SalesPage() {
 
   const refreshData = () => {
     setProducts(getSalesData());
-    setStockItems(getIncomingStock().filter(item => item.quantity > 0));
   }
 
   const handleEdit = (product: Sale) => {
@@ -38,6 +35,7 @@ export default function SalesPage() {
           name: product.name,
           orderDate: product.orderDate,
           price: product.price,
+          quantity: product.quantity,
           note: product.note,
           cs: product.cs,
         }
@@ -62,7 +60,7 @@ export default function SalesPage() {
     const dataToSave = tempData[id];
     if (!dataToSave) return;
     
-    updateSale(id, { ...dataToSave, price: Number(dataToSave.price) });
+    updateSale(id, { ...dataToSave, price: Number(dataToSave.price), quantity: Number(dataToSave.quantity) });
     refreshData();
     toast({
       title: "Sukses",
@@ -88,34 +86,25 @@ export default function SalesPage() {
   };
 
   const handleAddNewOrder = () => {
-    if (!newOrder.name || !newOrder.price) {
+    if (!newOrder.name || !newOrder.price || !newOrder.quantity || Number(newOrder.quantity) <= 0) {
       toast({
         variant: "destructive",
         title: "Gagal Menambah",
-        description: "Produk dan harga tidak boleh kosong.",
+        description: "Produk, harga, dan jumlah harus diisi dengan benar.",
       });
       return;
-    }
-    
-    const selectedStockItem = stockItems.find(item => item.name === newOrder.name);
-    if (!selectedStockItem || selectedStockItem.quantity <= 0) {
-        toast({
-            variant: "destructive",
-            title: "Stok Habis",
-            description: "Produk yang dipilih sudah habis atau tidak tersedia."
-        });
-        return;
     }
 
     addSale({
       name: newOrder.name,
       price: Number(newOrder.price),
+      quantity: Number(newOrder.quantity),
       note: newOrder.note || '-',
       cs: 'Anna', // Default CS, can be made dynamic
     });
 
     refreshData();
-    setNewOrder({ name: '', price: '', note: '' });
+    setNewOrder({ name: '', price: '', quantity: '1', note: '' });
     toast({
       title: "Sukses",
       description: "Pesanan baru telah berhasil ditambahkan dan stok diperbarui.",
@@ -136,6 +125,7 @@ export default function SalesPage() {
                             <TableHead><ShoppingCart className="inline-block h-4 w-4 mr-2" />Produk yg Terjual</TableHead>
                             <TableHead><Calendar className="inline-block h-4 w-4 mr-2" />Tanggal Pemesanan</TableHead>
                             <TableHead><DollarSign className="inline-block h-4 w-4 mr-2" />Harga (Rp)</TableHead>
+                            <TableHead><PackageCheck className="inline-block h-4 w-4 mr-2" />Jumlah</TableHead>
                             <TableHead><MessageSquare className="inline-block h-4 w-4 mr-2" />Catatan</TableHead>
                             <TableHead className="text-right">Aksi</TableHead>
                         </TableRow>
@@ -155,6 +145,9 @@ export default function SalesPage() {
                                       <Input type="number" value={tempData[product.id]?.price || ''} onChange={(e) => handleInputChange(product.id, 'price', e.target.value)} className="w-32" />
                                     </TableCell>
                                     <TableCell>
+                                      <Input type="number" value={tempData[product.id]?.quantity || ''} onChange={(e) => handleInputChange(product.id, 'quantity', e.target.value)} className="w-20" />
+                                    </TableCell>
+                                    <TableCell>
                                       <Input value={tempData[product.id]?.note || ''} onChange={(e) => handleInputChange(product.id, 'note', e.target.value)} className="w-40" />
                                     </TableCell>
                                   </>
@@ -163,6 +156,7 @@ export default function SalesPage() {
                                     <TableCell className="font-medium">{product.name}</TableCell>
                                     <TableCell>{product.orderDate}</TableCell>
                                     <TableCell>{product.price.toLocaleString('id-ID')}</TableCell>
+                                    <TableCell>{product.quantity}</TableCell>
                                     <TableCell>{product.note}</TableCell>
                                   </>
                                 )}
@@ -193,31 +187,24 @@ export default function SalesPage() {
                 <CardDescription>Masukkan detail pesanan baru di bawah ini.</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                    <div className="space-y-2">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                    <div className="space-y-2 col-span-2">
                         <label className="text-sm font-medium">Produk yg Terjual</label>
-                        <Select value={newOrder.name} onValueChange={(value) => handleNewOrderChange('name', value)}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Pilih dari stok..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {stockItems.map(item => (
-                                    <SelectItem key={item.id} value={item.name}>
-                                        {item.name} (Stok: {item.quantity})
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <Input placeholder="Nama Produk" value={newOrder.name} onChange={(e) => handleNewOrderChange('name', e.target.value)} />
                     </div>
                     <div className="space-y-2">
                         <label className="text-sm font-medium">Harga (Rp)</label>
                         <Input type="number" placeholder="Contoh: 150000" value={newOrder.price} onChange={(e) => handleNewOrderChange('price', e.target.value)} />
                     </div>
+                     <div className="space-y-2">
+                        <label className="text-sm font-medium">Jumlah</label>
+                        <Input type="number" placeholder="Jumlah" value={newOrder.quantity} onChange={(e) => handleNewOrderChange('quantity', e.target.value)} min="1" />
+                    </div>
                     <div className="space-y-2">
                         <label className="text-sm font-medium">Catatan</label>
                         <Input placeholder="Catatan (opsional)" value={newOrder.note} onChange={(e) => handleNewOrderChange('note', e.target.value)} />
                     </div>
-                    <Button onClick={handleAddNewOrder} className="self-end">
+                    <Button onClick={handleAddNewOrder} className="self-end md:col-start-5">
                         <PlusCircle className="mr-2 h-4 w-4" /> Tambah
                     </Button>
                 </div>
@@ -226,5 +213,3 @@ export default function SalesPage() {
     </div>
   );
 }
-
-    

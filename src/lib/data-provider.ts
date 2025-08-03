@@ -5,6 +5,7 @@ export interface Sale {
   name: string;
   orderDate: string;
   price: number;
+  quantity: number;
   note: string;
   cs: string;
   isEditing?: boolean;
@@ -31,10 +32,10 @@ export interface StockItem {
 }
 
 const initialSalesData: Sale[] = [
-  { id: 1, name: 'Produk A', price: 150000, cs: 'Anna', note: 'Pemasangan mendesak', orderDate: '2024-07-25' },
-  { id: 2, name: 'Produk B', price: 250000, cs: 'Anna', note: '-', orderDate: '2024-07-26' },
-  { id: 3, name: 'Produk C', price: 350000, cs: 'Benny', note: 'Customer prioritas', orderDate: '2024-07-26' },
-  { id: 4, name: 'Produk D', price: 450000, cs: 'Benny', note: '-', orderDate: '2024-07-27' },
+  { id: 1, name: 'Produk A', price: 150000, quantity: 1, cs: 'Anna', note: 'Pemasangan mendesak', orderDate: '2024-07-25' },
+  { id: 2, name: 'Produk B', price: 250000, quantity: 2, cs: 'Anna', note: '-', orderDate: '2024-07-26' },
+  { id: 3, name: 'Produk C', price: 350000, quantity: 1, cs: 'Benny', note: 'Customer prioritas', orderDate: '2024-07-26' },
+  { id: 4, name: 'Produk D', price: 450000, quantity: 3, cs: 'Benny', note: '-', orderDate: '2024-07-27' },
 ];
 
 const initialInstallationData: Installation[] = [
@@ -96,34 +97,34 @@ export const addSale = (newSale: Omit<Sale, 'id' | 'orderDate'>) => {
   // Update stock
   const incomingStock = getIncomingStock();
   const outgoingStock = getOutgoingStock();
-  
+  const saleQuantity = newSale.quantity;
+
   const stockItem = incomingStock.find(item => item.name.toLowerCase() === newSale.name.toLowerCase());
 
-  if (stockItem) {
-    // Decrease incoming stock
-    const updatedIncomingStock = incomingStock.map(item =>
-      item.id === stockItem.id ? { ...item, quantity: item.quantity - 1 } : item // Assuming sale is for 1 unit
-    );
-    saveToStorage('incomingStock', updatedIncomingStock.filter(item => item.quantity > 0)); // Remove if quantity is 0
-
-    // Add to outgoing stock
-    const existingOutgoing = outgoingStock.find(item => item.name.toLowerCase() === newSale.name.toLowerCase());
-    if (existingOutgoing) {
-        const updatedOutgoingStock = outgoingStock.map(item => 
-            item.id === existingOutgoing.id ? { ...item, quantity: item.quantity + 1} : item
-        );
-        saveToStorage('outgoingStock', updatedOutgoingStock);
-    } else {
-        const newOutgoingItem: StockItem = {
-            id: Date.now(),
-            name: newSale.name,
-            quantity: 1,
-            isEditing: false,
-        };
-        saveToStorage('outgoingStock', [...outgoingStock, newOutgoingItem]);
-    }
+  // Always record to outgoing stock
+  const existingOutgoing = outgoingStock.find(item => item.name.toLowerCase() === newSale.name.toLowerCase());
+  if (existingOutgoing) {
+      const updatedOutgoingStock = outgoingStock.map(item =>
+          item.id === existingOutgoing.id ? { ...item, quantity: item.quantity + saleQuantity } : item
+      );
+      saveToStorage('outgoingStock', updatedOutgoingStock);
+  } else {
+      const newOutgoingItem: StockItem = {
+          id: Date.now(),
+          name: newSale.name,
+          quantity: saleQuantity,
+          isEditing: false,
+      };
+      saveToStorage('outgoingStock', [...outgoingStock, newOutgoingItem]);
   }
 
+  // If item exists in incoming stock, decrease its quantity
+  if (stockItem) {
+    const updatedIncomingStock = incomingStock.map(item =>
+      item.id === stockItem.id ? { ...item, quantity: Math.max(0, item.quantity - saleQuantity) } : item
+    );
+    saveToStorage('incomingStock', updatedIncomingStock.filter(item => item.quantity > 0)); // Remove if quantity is 0
+  }
 };
 
 export const updateSale = (id: number, updatedData: Partial<Omit<Sale, 'id'>>) => {
