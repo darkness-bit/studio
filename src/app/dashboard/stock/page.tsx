@@ -35,7 +35,8 @@ export default function StockManagementPage() {
     const [incomingStock, setIncomingStock] = useState<StockItem[]>([]);
     const [outgoingStock, setOutgoingStock] = useState<StockItem[]>([]);
     const [totalStock, setTotalStock] = useState<TotalStockItem[]>([]);
-    const [tempData, setTempData] = useState<Record<string, Partial<StockItem>>>({});
+    const [editingItem, setEditingItem] = useState<{ type: 'incoming' | 'outgoing'; id: number } | null>(null);
+    const [editingData, setEditingData] = useState<Partial<StockItem>>({});
     const [newIncomingItem, setNewIncomingItem] = useState<NewStockItem>({ name: '', quantity: '' });
     const [newOutgoingItem, setNewOutgoingItem] = useState<NewStockItem>({ name: '', quantity: '' });
     const [popoverOpen, setPopoverOpen] = useState(false);
@@ -58,18 +59,18 @@ export default function StockManagementPage() {
     const calculateTotalStock = () => {
         const stockMap = new Map<string, number>();
 
-        incomingStock.forEach(item => {
+        getIncomingStock().forEach(item => {
             const name = item.name.toLowerCase();
             stockMap.set(name, (stockMap.get(name) || 0) + item.quantity);
         });
 
-        outgoingStock.forEach(item => {
+        getOutgoingStock().forEach(item => {
             const name = item.name.toLowerCase();
             stockMap.set(name, (stockMap.get(name) || 0) - item.quantity);
         });
 
         const totals: TotalStockItem[] = Array.from(stockMap.entries()).map(([name, totalQuantity]) => ({
-             name: incomingStock.find(i => i.name.toLowerCase() === name)?.name || outgoingStock.find(o => o.name.toLowerCase() === name)?.name || name,
+             name: getIncomingStock().find(i => i.name.toLowerCase() === name)?.name || getOutgoingStock().find(o => o.name.toLowerCase() === name)?.name || name,
              totalQuantity
         }));
         
@@ -77,50 +78,36 @@ export default function StockManagementPage() {
     };
 
     const handleEditToggle = (item: StockItem, type: 'incoming' | 'outgoing') => {
-        const isEditing = !item.isEditing;
-        const updater = (stockList: StockItem[]) => stockList.map(s => 
-            s.id === item.id ? { ...s, isEditing } : { ...s, isEditing: false }
-        );
-        
-        if (type === 'incoming') {
-            setIncomingStock(updater);
-            setOutgoingStock(s => s.map(i => ({...i, isEditing: false})));
+        if (editingItem?.id === item.id) {
+            // Cancel edit
+            setEditingItem(null);
+            setEditingData({});
         } else {
-            setOutgoingStock(updater);
-            setIncomingStock(s => s.map(i => ({...i, isEditing: false})));
-        }
-
-        if (isEditing) {
-            setTempData(prev => ({ ...prev, [`${type}-${item.id}`]: { ...item } }));
-        } else {
-            setTempData(prev => {
-                const newState = {...prev};
-                delete newState[`${type}-${item.id}`];
-                return newState;
-            })
+            // Start edit
+            setEditingItem({ type, id: item.id });
+            setEditingData({ name: item.name, quantity: item.quantity });
         }
     };
 
-    const handleInputChange = (id: number, type: 'incoming' | 'outgoing', field: keyof StockItem, value: string | number) => {
-        setTempData(prev => ({ 
-          ...prev, 
-          [`${type}-${id}`]: { ...prev[`${type}-${id}`], [field]: value } 
-        }));
+    const handleInputChange = (field: keyof StockItem, value: string | number) => {
+        setEditingData(prev => ({ ...prev, [field]: value }));
     };
 
     const handleSave = (id: number, type: 'incoming' | 'outgoing') => {
-        const itemData = tempData[`${type}-${id}`];
-        if (!itemData) return;
+        if (!editingData.name || !editingData.quantity || Number(editingData.quantity) < 0) {
+            toast({ variant: "destructive", title: "Gagal", description: "Nama produk dan jumlah tidak boleh kosong." });
+            return;
+        }
 
-        updateStockItem(type, id, { ...itemData, quantity: Number(itemData.quantity) });
+        updateStockItem(type, id, { ...editingData, quantity: Number(editingData.quantity) });
         
         toast({
             title: "Stok Diperbarui",
-            description: `Data untuk ${itemData.name} telah disimpan.`,
+            description: `Data untuk ${editingData.name} telah disimpan.`,
         });
-        const newTemp = {...tempData};
-        delete newTemp[`${type}-${id}`];
-        setTempData(newTemp);
+
+        setEditingItem(null);
+        setEditingData({});
         refreshData();
     };
 
@@ -196,14 +183,14 @@ export default function StockManagementPage() {
             </TableHeader>
             <TableBody>
                 {data.map((item) => {
-                    const key = `${type}-${item.id}`;
+                    const isEditingThisItem = editingItem?.id === item.id && editingItem.type === type;
                     return (
                         <TableRow key={item.id}>
                            <TableCell className="font-medium">
-                                {item.isEditing && !isReadOnly ? (
+                                {isEditingThisItem ? (
                                     <Input
-                                        value={tempData[key]?.name || ''}
-                                        onChange={(e) => handleInputChange(item.id, type, 'name', e.target.value)}
+                                        value={editingData.name || ''}
+                                        onChange={(e) => handleInputChange('name', e.target.value)}
                                         className="w-40"
                                     />
                                 ) : (
@@ -211,11 +198,11 @@ export default function StockManagementPage() {
                                 )}
                             </TableCell>
                             <TableCell>
-                                {item.isEditing && !isReadOnly ? (
+                                {isEditingThisItem ? (
                                     <Input
                                         type="number"
-                                        value={tempData[key]?.quantity || ''}
-                                        onChange={(e) => handleInputChange(item.id, type, 'quantity', e.target.value)}
+                                        value={editingData.quantity || ''}
+                                        onChange={(e) => handleInputChange('quantity', e.target.value)}
                                         className="w-24"
                                     />
                                 ) : (
@@ -224,7 +211,7 @@ export default function StockManagementPage() {
                             </TableCell>
                             {!isReadOnly && (
                                 <TableCell className="text-right space-x-1">
-                                    {item.isEditing ? (
+                                    {isEditingThisItem ? (
                                         <Button size="icon" variant="ghost" onClick={() => handleSave(item.id, type)}>
                                             <Save className="h-4 w-4 text-primary" />
                                         </Button>
@@ -312,7 +299,7 @@ export default function StockManagementPage() {
                         </div>
                         <div className="space-y-2">
                             <label className="text-sm font-medium">Jumlah</label>
-                            <Input type="number" placeholder="Jumlah" value={itemState.quantity} onChange={(e) => handleNewItemChange(setter, 'quantity', e.target.value)} />
+                            <Input type="number" placeholder="Jumlah" value={itemState.quantity} onChange={(e) => handleNewItemChange(setter, 'quantity', e.target.value)} min="1" />
                         </div>
                         <Button onClick={() => handleAddNewItem(type)} className="self-end">
                             <PlusCircle className="mr-2 h-4 w-4" /> Tambah
@@ -423,3 +410,4 @@ export default function StockManagementPage() {
         </Card>
     );
 }
+
