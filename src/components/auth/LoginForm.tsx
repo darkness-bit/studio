@@ -111,7 +111,7 @@ export function LoginForm() {
         />
         <div className="text-right text-sm">
             <Link href="/forgot-password" className="text-muted-foreground hover:text-primary hover:underline">
-                lupa password
+                lupa password?
             </Link>
         </div>
         <Button type="submit" className="w-full" disabled={isPending}>
