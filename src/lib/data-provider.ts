@@ -154,15 +154,6 @@ export const addStockItem = (type: 'incoming' | 'outgoing', item: Omit<StockItem
         const newItem: StockItem = {...item, id: Date.now(), isEditing: false };
         saveToStorage(key, [...stockList, newItem]);
     }
-
-    if (type === 'outgoing') {
-      const incomingStock = getIncomingStock();
-      const stockToReduce = incomingStock.find(i => i.name.toLowerCase() === item.name.toLowerCase());
-      if (stockToReduce) {
-        const newQuantity = stockToReduce.quantity - item.quantity;
-        updateStockItem('incoming', stockToReduce.id, { quantity: newQuantity });
-      }
-    }
 };
 
 export const updateStockItem = (type: 'incoming' | 'outgoing', id: number, data: Partial<StockItem>) => {
