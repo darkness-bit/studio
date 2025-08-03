@@ -1,26 +1,14 @@
 
 "use client";
 
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
 import { Users, Wrench, DollarSign, Package, TrendingUp, TrendingDown, Calendar } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Legend, Tooltip } from "recharts"
-
-const installationData = [
-  { id: 1, name: 'Pemasangan Produk A', progress: 20, technician: 'Budi', date: '2024-07-28', time: '10:15' },
-  { id: 2, name: 'Pemasangan Produk B', progress: 50, technician: 'Andi', date: '2024-07-28', time: '11:30' },
-  { id: 3, name: 'Pemasangan Produk C', progress: 0, technician: 'Siti', date: '2024-07-29', time: '09:00' },
-  { id: 4, name: 'Pemasangan Produk D', progress: 90, technician: 'Eka', date: '2024-07-29', time: '15:45' },
-];
-
-const salesData = [
-  { id: 1, name: 'Produk A', price: 150000, sales: 120, orderDate: '2024-07-25' },
-  { id: 2, name: 'Produk B', price: 250000, sales: 80, orderDate: '2024-07-26' },
-  { id: 3, name: 'Produk C', price: 350000, sales: 50, orderDate: '2024-07-26' },
-  { id: 4, name: 'Produk D', price: 450000, sales: 30, orderDate: '2024-07-27' },
-];
+import { getSalesData, getInstallationData, Sale, Installation } from '@/lib/data-provider';
 
 const chartData = [
   { month: "Jan", sales: 186, revenue: 80 },
@@ -43,8 +31,19 @@ const chartConfig = {
 } satisfies import("@/components/ui/chart").ChartConfig
 
 export default function SupervisorDashboardPage() {
-  const totalRevenue = salesData.reduce((acc, product) => acc + product.price * product.sales, 0);
-  const averageProgress = installationData.reduce((acc, inst) => acc + inst.progress, 0) / installationData.length;
+  const [salesData, setSalesData] = useState<Sale[]>([]);
+  const [installationData, setInstallationData] = useState<Installation[]>([]);
+
+  useEffect(() => {
+    setSalesData(getSalesData());
+    setInstallationData(getInstallationData());
+  }, []);
+  
+  const totalRevenue = salesData.reduce((acc, product) => acc + product.price, 0);
+  const totalSales = salesData.length;
+  const averageProgress = installationData.length > 0 
+    ? installationData.reduce((acc, inst) => acc + inst.progress, 0) / installationData.length
+    : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -71,7 +70,7 @@ export default function SupervisorDashboardPage() {
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+{salesData.reduce((acc, p) => acc + p.sales, 0)}</div>
+            <div className="text-2xl font-bold">+{totalSales}</div>
             <p className="text-xs text-muted-foreground">
               +180.1% dari bulan lalu
             </p>
@@ -156,7 +155,7 @@ export default function SupervisorDashboardPage() {
                 {installationData.map((inst) => (
                   <TableRow key={inst.id}>
                     <TableCell className="font-medium">{inst.technician}</TableCell>
-                    <TableCell>{inst.name}</TableCell>
+                    <TableCell>{inst.itemType}</TableCell>
                     <TableCell>
                       <div>{new Date(inst.date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric'})}</div>
                       <div className="text-muted-foreground text-xs">{inst.time}</div>
@@ -188,7 +187,7 @@ export default function SupervisorDashboardPage() {
                   <TableHead>Nama Produk</TableHead>
                   <TableHead>Tanggal</TableHead>
                   <TableHead>Harga</TableHead>
-                  <TableHead>Terjual</TableHead>
+                  <TableHead>Catatan</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -197,7 +196,7 @@ export default function SupervisorDashboardPage() {
                     <TableCell className="font-medium">{product.name}</TableCell>
                     <TableCell>{product.orderDate}</TableCell>
                     <TableCell>Rp{product.price.toLocaleString('id-ID')}</TableCell>
-                    <TableCell>{product.sales} unit</TableCell>
+                    <TableCell>{product.note}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -208,3 +207,5 @@ export default function SupervisorDashboardPage() {
     </div>
   );
 }
+
+    

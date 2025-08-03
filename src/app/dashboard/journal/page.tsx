@@ -1,45 +1,43 @@
 
 "use client";
 
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BookText, Wrench, ShoppingCart, Copy, ClipboardCopy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-
-// Data tiruan dari halaman lain
-const installationData = [
-  { id: 1, location: 'Gedung A, Lt. 5', itemType: 'CCTV Outdoor 5MP', progress: 20, technician: 'Budi', date: '2024-07-28' },
-  { id: 2, location: 'Ruko B, Area Kasir', itemType: 'CCTV Indoor 2MP', progress: 50, technician: 'Andi', date: '2024-07-28' },
-];
-
-const salesData = [
-  { id: 1, name: 'Produk A', orderDate: '2024-07-25', note: 'Pemasangan mendesak' },
-  { id: 3, name: 'Produk C', orderDate: '2024-07-26', note: 'Customer prioritas' },
-];
-
-// Menggabungkan dan memformat data untuk jurnal
-const journalEntries = [
-  ...installationData.map(item => ({
-    id: `inst-${item.id}`,
-    date: item.date,
-    type: 'Pemasangan',
-    description: `Progres pemasangan ${item.itemType} di ${item.location} oleh ${item.technician} mencapai ${item.progress}%.`,
-    icon: <Wrench className="h-5 w-5 text-blue-500" />,
-    variant: 'secondary' as const,
-  })),
-  ...salesData.map(item => ({
-    id: `sale-${item.id}`,
-    date: item.orderDate,
-    type: 'Penjualan',
-    description: `Catatan untuk penjualan ${item.name}: "${item.note}".`,
-    icon: <ShoppingCart className="h-5 w-5 text-green-500" />,
-    variant: 'default' as const,
-  }))
-].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
+import { getInstallationData, getSalesData } from '@/lib/data-provider';
 
 export default function JournalPage() {
   const { toast } = useToast();
+  const [journalEntries, setJournalEntries] = useState<any[]>([]);
+
+  useEffect(() => {
+    const installationData = getInstallationData();
+    const salesData = getSalesData();
+    
+    const combinedEntries = [
+      ...installationData.map(item => ({
+        id: `inst-${item.id}`,
+        date: item.date,
+        type: 'Pemasangan',
+        description: `Progres pemasangan ${item.itemType} di ${item.location} oleh ${item.technician} mencapai ${item.progress}%.`,
+        icon: <Wrench className="h-5 w-5 text-blue-500" />,
+        variant: 'secondary' as const,
+      })),
+      ...salesData.map(item => ({
+        id: `sale-${item.id}`,
+        date: item.orderDate,
+        type: 'Penjualan',
+        description: `Catatan untuk penjualan ${item.name}: "${item.note}".`,
+        icon: <ShoppingCart className="h-5 w-5 text-green-500" />,
+        variant: 'default' as const,
+      }))
+    ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+    setJournalEntries(combinedEntries);
+  }, []);
+
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -112,3 +110,5 @@ export default function JournalPage() {
     </Card>
   );
 }
+
+    

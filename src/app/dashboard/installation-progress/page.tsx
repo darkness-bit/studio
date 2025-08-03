@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Slider } from "@/components/ui/slider";
@@ -9,22 +9,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Save, Clock, Package, User, Pencil, MapPin, Calendar, PlusCircle, Trash2 } from "lucide-react";
+import { getInstallationData, addInstallation, updateInstallation, deleteInstallation, type Installation } from '@/lib/data-provider';
 
-const initialInstallations = [
-  { id: 1, location: 'Gedung A, Lt. 5', itemType: 'CCTV Outdoor 5MP', time: '08:00', date: '2024-07-28', progress: 20, technician: 'Budi', isEditing: false },
-  { id: 2, location: 'Ruko B, Area Kasir', itemType: 'CCTV Indoor 2MP', time: '09:30', date: '2024-07-28', progress: 50, technician: 'Andi', isEditing: false },
-  { id: 3, location: 'Perumahan C, Blok-12', itemType: 'Paket 4-Kamera', time: '11:00', date: '2024-07-29', progress: 0, technician: 'Siti', isEditing: false },
-  { id: 4, location: 'Gudang D, Pintu Masuk', itemType: 'CCTV Outdoor 8MP', time: '14:00', date: '2024-07-29', progress: 90, technician: 'Eka', isEditing: false },
-];
-
-type Installation = typeof initialInstallations[0];
 type NewInstallation = { location: string; itemType: string; technician: string; };
 
 export default function InstallationProgressPage() {
-  const [installations, setInstallations] = useState(initialInstallations);
+  const [installations, setInstallations] = useState<Installation[]>([]);
   const [tempData, setTempData] = useState<Record<number, Partial<Installation>>>({});
   const [newInstallation, setNewInstallation] = useState<NewInstallation>({ location: '', itemType: '', technician: '' });
   const { toast } = useToast();
+
+  useEffect(() => {
+    setInstallations(getInstallationData());
+  }, []);
+
+  const refreshData = () => setInstallations(getInstallationData());
 
   const handleProgressChange = (id: number, value: number[]) => {
     const now = new Date();
@@ -45,12 +44,7 @@ export default function InstallationProgressPage() {
     if (isEditing) {
       setTempData(prev => ({ 
         ...prev, 
-        [installation.id]: { 
-          location: installation.location, 
-          itemType: installation.itemType, 
-          technician: installation.technician,
-          time: installation.time
-        } 
+        [installation.id]: { ...installation } 
       }));
     } else {
         setTempData(prev => {
@@ -69,24 +63,27 @@ export default function InstallationProgressPage() {
   };
 
   const handleSave = (id: number) => {
-    const installation = installations.find(inst => inst.id === id);
-    if (!installation) return;
-
-    if (installation.isEditing) {
-      setInstallations(installations.map(inst => 
-        inst.id === id ? { ...inst, ...(tempData[id]), isEditing: false } : inst
-      ));
-      toast({
+    const installationToSave = installations.find(inst => inst.id === id);
+    if (!installationToSave) return;
+    
+    // If we are in edit mode, we use the temp data
+    const editedData = tempData[id];
+    if (installationToSave.isEditing && editedData) {
+        updateInstallation(id, { ...installationToSave, ...editedData, isEditing: false });
+         toast({
           title: "Informasi Diperbarui",
           description: `Data pemasangan telah diperbarui.`,
       });
-    } else {
-      console.log(`Saving installation ${id}, progress: ${installation.progress}%, time: ${installation.time}, technician: ${installation.technician}`);
+    } else { // Otherwise, just save the progress
+      updateInstallation(id, { ...installationToSave });
       toast({
           title: "Progres Disimpan",
-          description: `Progres untuk pemasangan di "${installation.location}" telah diperbarui menjadi ${installation.progress}%.`,
+          description: `Progres untuk pemasangan di "${installationToSave.location}" telah diperbarui menjadi ${installationToSave.progress}%.`,
       });
     }
+
+    refreshData();
+    setTempData(prev => { const ns = {...prev}; delete ns[id]; return ns; });
   };
 
   const handleNewInstallationChange = (field: keyof NewInstallation, value: string) => {
@@ -103,19 +100,15 @@ export default function InstallationProgressPage() {
       return;
     }
 
-    const now = new Date();
-    const newTask: Installation = {
-      id: Date.now(),
+    addInstallation({
       location: newInstallation.location,
       itemType: newInstallation.itemType,
       technician: newInstallation.technician,
-      progress: 0,
-      time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }),
-      date: now.toISOString().split('T')[0],
-      isEditing: false,
-    };
+      helper: 'Joko', // Default helper
+      serviceFee: 200000, // Default fee
+    });
     
-    setInstallations(prev => [...prev, newTask]);
+    refreshData();
     setNewInstallation({ location: '', itemType: '', technician: '' });
     toast({
       title: "Tugas Ditambahkan",
@@ -125,7 +118,8 @@ export default function InstallationProgressPage() {
 
   const handleDelete = (id: number) => {
     const installation = installations.find(inst => inst.id === id);
-    setInstallations(installations.filter(inst => inst.id !== id));
+    deleteInstallation(id);
+    refreshData();
     toast({
       variant: "destructive",
       title: "Tugas Dihapus",
@@ -263,3 +257,5 @@ export default function InstallationProgressPage() {
     </div>
   );
 }
+
+    

@@ -1,30 +1,28 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Pen, Save, Trash2, Calendar, ShoppingCart, DollarSign, PlusCircle, MessageSquare } from "lucide-react";
-
-const initialProducts = [
-  { id: 1, name: 'Produk A', orderDate: '2024-07-25', price: 150000, note: 'Pemasangan mendesak', isEditing: false },
-  { id: 2, name: 'Produk B', orderDate: '2024-07-26', price: 250000, note: '-', isEditing: false },
-  { id: 3, name: 'Produk C', orderDate: '2024-07-26', price: 350000, note: 'Customer prioritas', isEditing: false },
-  { id: 4, name: 'Produk D', orderDate: '2024-07-27', price: 450000, note: '-', isEditing: false },
-];
-
-type Product = typeof initialProducts[0];
+import { getSalesData, addSale, updateSale, deleteSale, type Sale } from '@/lib/data-provider';
 
 export default function SalesPage() {
-  const [products, setProducts] = useState(initialProducts);
-  const [tempData, setTempData] = useState<Record<number, Partial<Omit<Product, 'id'>>>>({});
+  const [products, setProducts] = useState<Sale[]>([]);
+  const [tempData, setTempData] = useState<Record<number, Partial<Omit<Sale, 'id'>>>>({});
   const [newOrder, setNewOrder] = useState({ name: '', price: '', note: '' });
   const { toast } = useToast();
 
-  const handleEdit = (product: Product) => {
+  useEffect(() => {
+    setProducts(getSalesData());
+  }, []);
+
+  const refreshData = () => setProducts(getSalesData());
+
+  const handleEdit = (product: Sale) => {
     const isEditing = !product.isEditing;
     setProducts(products.map(p => p.id === product.id ? { ...p, isEditing } : { ...p, isEditing: false }));
 
@@ -36,6 +34,7 @@ export default function SalesPage() {
           orderDate: product.orderDate,
           price: product.price,
           note: product.note,
+          cs: product.cs,
         }
       }));
     } else {
@@ -47,7 +46,7 @@ export default function SalesPage() {
     }
   };
 
-  const handleInputChange = (id: number, field: keyof Omit<Product, 'id' | 'isEditing'>, value: string | number) => {
+  const handleInputChange = (id: number, field: keyof Omit<Sale, 'id' | 'isEditing'>, value: string | number) => {
     setTempData(prev => ({
       ...prev,
       [id]: { ...prev[id], [field]: value }
@@ -58,7 +57,8 @@ export default function SalesPage() {
     const dataToSave = tempData[id];
     if (!dataToSave) return;
     
-    setProducts(products.map(p => p.id === id ? { ...p, ...dataToSave, price: Number(dataToSave.price), isEditing: false } : p));
+    updateSale(id, { ...dataToSave, price: Number(dataToSave.price) });
+    refreshData();
     toast({
       title: "Sukses",
       description: `Data untuk produk ${dataToSave.name} telah diperbarui.`,
@@ -69,7 +69,8 @@ export default function SalesPage() {
   };
   
   const handleDelete = (id: number) => {
-      setProducts(products.filter(p => p.id !== id));
+      deleteSale(id);
+      refreshData();
       toast({
         title: "Pesanan Dihapus",
         description: "Data pesanan telah berhasil dihapus.",
@@ -90,15 +91,15 @@ export default function SalesPage() {
       });
       return;
     }
-    const newProduct: Product = {
-      id: Date.now(),
+    
+    addSale({
       name: newOrder.name,
-      orderDate: new Date().toISOString().split('T')[0],
       price: Number(newOrder.price),
       note: newOrder.note || '-',
-      isEditing: false
-    };
-    setProducts(prev => [...prev, newProduct]);
+      cs: 'Anna', // Default CS, can be made dynamic
+    });
+
+    refreshData();
     setNewOrder({ name: '', price: '', note: '' });
     toast({
       title: "Sukses",
@@ -199,3 +200,5 @@ export default function SalesPage() {
     </div>
   );
 }
+
+    

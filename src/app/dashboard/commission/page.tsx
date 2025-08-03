@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BadgePercent, User, Wrench, PlusCircle, Save, Pencil, Trash2 } from "lucide-react";
@@ -9,36 +9,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getSalesData, getInstallationData, updateInstallation, addInstallation, deleteInstallation, type Sale, type Installation } from '@/lib/data-provider';
 
-// Initial mock data
-const initialSalesData = [
-  { id: 1, name: 'Produk A', price: 150000, cs: 'Anna', note: 'Pemasangan mendesak', orderDate: '2024-07-25', isEditing: false },
-  { id: 2, name: 'Produk B', price: 250000, cs: 'Anna', note: '-', orderDate: '2024-07-26', isEditing: false },
-  { id: 3, name: 'Produk C', price: 350000, cs: 'Benny', note: 'Customer prioritas', orderDate: '2024-07-26', isEditing: false },
-  { id: 4, name: 'Produk D', price: 450000, cs: 'Benny', note: '-', orderDate: '2024-07-27', isEditing: false },
-];
-
-const initialInstallationData = [
-  { id: 1, location: 'Gedung A, Lt. 5', technician: 'Budi', helper: 'Joko', serviceFee: 200000, isEditing: false },
-  { id: 2, location: 'Ruko B, Area Kasir', technician: 'Andi', helper: 'Joko', serviceFee: 150000, isEditing: false },
-  { id: 3, location: 'Perumahan C, Blok-12', technician: 'Siti', helper: 'Rina', serviceFee: 300000, isEditing: false },
-  { id: 4, location: 'Gudang D, Pintu Masuk', technician: 'Eka', helper: 'Rina', serviceFee: 250000, isEditing: false },
-];
-
-type Sale = typeof initialSalesData[0];
-type Installation = typeof initialInstallationData[0];
 
 export default function CommissionPage() {
-    const [salesData, setSalesData] = useState(initialSalesData);
-    const [installationData, setInstallationData] = useState(initialInstallationData);
-    
+    const [salesData, setSalesData] = useState<Sale[]>([]);
+    const [installationData, setInstallationData] = useState<Installation[]>([]);
     const [tempInstallationData, setTempInstallationData] = useState<Record<number, Partial<Installation>>>({});
-    
     const [newInstallation, setNewInstallation] = useState({ location: '', technician: '', helper: '', serviceFee: '' });
 
     const { toast } = useToast();
 
-    // --- CRUD Handlers for Installations ---
+    useEffect(() => {
+        refreshData();
+    }, []);
+
+    const refreshData = () => {
+        setSalesData(getSalesData());
+        setInstallationData(getInstallationData());
+    };
+
     const installationHandlers = {
         handleEditToggle: (item: Installation) => {
             const isEditing = !item.isEditing;
@@ -60,12 +50,14 @@ export default function CommissionPage() {
         handleSave: (id: number) => {
             const dataToSave = tempInstallationData[id];
             if (!dataToSave) return;
-            setInstallationData(d => d.map(p => p.id === id ? { ...p, ...dataToSave, serviceFee: Number(dataToSave.serviceFee || 0), isEditing: false } : p));
+            updateInstallation(id, { ...dataToSave, serviceFee: Number(dataToSave.serviceFee || 0), isEditing: false });
+            refreshData();
             toast({ title: "Sukses", description: `Data telah diperbarui.` });
             setTempInstallationData(prev => { const ns = {...prev}; delete ns[id]; return ns; });
         },
         handleDelete: (id: number) => {
-            setInstallationData(d => d.filter(p => p.id !== id));
+            deleteInstallation(id);
+            refreshData();
             toast({ title: "Data Dihapus", description: "Data telah berhasil dihapus.", variant: "destructive" });
         }
     };
@@ -75,21 +67,19 @@ export default function CommissionPage() {
             toast({ variant: "destructive", title: "Gagal", description: "Semua kolom harus diisi." });
             return;
         }
-        const newEntry: Installation = {
-            id: Date.now(),
+        addInstallation({
             location: newInstallation.location,
             technician: newInstallation.technician,
             helper: newInstallation.helper,
             serviceFee: Number(newInstallation.serviceFee),
-            isEditing: false
-        };
-        setInstallationData(prev => [...prev, newEntry]);
+            itemType: 'Layanan Jasa', // default
+        });
+        refreshData();
         setNewInstallation({ location: '', technician: '', helper: '', serviceFee: '' });
         toast({ title: "Sukses", description: "Data pemasangan baru ditambahkan." });
     };
     
 
-    // --- Commission Calculation ---
     const { aggregatedCs, aggregatedTechnicians, aggregatedHelpers, totalCsCommission, totalTechnicianCommission, totalHelperCommission, grandTotalCommission } = useMemo(() => {
         const calculateCommission = (principal: number, rate: number) => principal * rate;
         
@@ -334,3 +324,5 @@ export default function CommissionPage() {
         </div>
     );
 }
+
+    
