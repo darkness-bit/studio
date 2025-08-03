@@ -1,11 +1,12 @@
 
+
 "use client";
 
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
-import { Users, Wrench, DollarSign, Package, TrendingUp, TrendingDown, Calendar } from 'lucide-react';
+import { Users, Wrench, DollarSign, Package, TrendingUp, TrendingDown, Calendar, User } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Legend, Tooltip } from "recharts"
 import { getSalesData, getInstallationData, Sale, Installation } from '@/lib/data-provider';
@@ -185,6 +186,7 @@ export default function SupervisorDashboardPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Nama Produk</TableHead>
+                  <TableHead>Penjual</TableHead>
                   <TableHead>Tanggal</TableHead>
                   <TableHead>Harga</TableHead>
                   <TableHead>Catatan</TableHead>
@@ -194,6 +196,7 @@ export default function SupervisorDashboardPage() {
                 {salesData.map((product) => (
                   <TableRow key={product.id}>
                     <TableCell className="font-medium">{product.name}</TableCell>
+                    <TableCell>{product.cs}</TableCell>
                     <TableCell>{product.orderDate}</TableCell>
                     <TableCell>Rp{product.price.toLocaleString('id-ID')}</TableCell>
                     <TableCell>{product.note}</TableCell>
@@ -207,5 +210,3 @@ export default function SupervisorDashboardPage() {
     </div>
   );
 }
-
-    
