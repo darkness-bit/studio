@@ -3,6 +3,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,10 @@ type TotalStockItem = {
 
 
 export default function StockManagementPage() {
+    const searchParams = useSearchParams();
+    const role = searchParams.get('role');
+    const isReadOnly = role === 'technician';
+
     const [incomingStock, setIncomingStock] = useState<StockItem[]>([]);
     const [outgoingStock, setOutgoingStock] = useState<StockItem[]>([]);
     const [totalStock, setTotalStock] = useState<TotalStockItem[]>([]);
@@ -176,7 +181,7 @@ export default function StockManagementPage() {
                 <TableRow>
                     <TableHead><Package className="inline-block h-4 w-4 mr-2" />Nama Produk</TableHead>
                     <TableHead className="w-[150px]">Jumlah</TableHead>
-                    <TableHead className="text-right">Aksi</TableHead>
+                    {!isReadOnly && <TableHead className="text-right">Aksi</TableHead>}
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -185,7 +190,7 @@ export default function StockManagementPage() {
                     return (
                         <TableRow key={item.id}>
                            <TableCell className="font-medium">
-                                {item.isEditing ? (
+                                {item.isEditing && !isReadOnly ? (
                                     <Input
                                         value={tempData[key]?.name || ''}
                                         onChange={(e) => handleInputChange(item.id, type, 'name', e.target.value)}
@@ -196,7 +201,7 @@ export default function StockManagementPage() {
                                 )}
                             </TableCell>
                             <TableCell>
-                                {item.isEditing ? (
+                                {item.isEditing && !isReadOnly ? (
                                     <Input
                                         type="number"
                                         value={tempData[key]?.quantity || ''}
@@ -207,26 +212,28 @@ export default function StockManagementPage() {
                                     item.quantity
                                 )}
                             </TableCell>
-                            <TableCell className="text-right space-x-1">
-                                {item.isEditing ? (
-                                    <Button size="icon" variant="ghost" onClick={() => handleSave(item.id, type)}>
-                                        <Save className="h-4 w-4 text-primary" />
+                            {!isReadOnly && (
+                                <TableCell className="text-right space-x-1">
+                                    {item.isEditing ? (
+                                        <Button size="icon" variant="ghost" onClick={() => handleSave(item.id, type)}>
+                                            <Save className="h-4 w-4 text-primary" />
+                                        </Button>
+                                    ) : (
+                                        <Button size="icon" variant="ghost" onClick={() => handleEditToggle(item, type)}>
+                                            <Pencil className="h-4 w-4 text-primary" />
+                                        </Button>
+                                    )}
+                                    <Button size="icon" variant="ghost" onClick={() => handleDelete(item.id, type)}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
                                     </Button>
-                                ) : (
-                                    <Button size="icon" variant="ghost" onClick={() => handleEditToggle(item, type)}>
-                                        <Pencil className="h-4 w-4 text-primary" />
-                                    </Button>
-                                )}
-                                <Button size="icon" variant="ghost" onClick={() => handleDelete(item.id, type)}>
-                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                            </TableCell>
+                                </TableCell>
+                            )}
                         </TableRow>
                     );
                 })}
                  {data.length === 0 && (
                     <TableRow>
-                        <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
+                        <TableCell colSpan={isReadOnly ? 2 : 3} className="text-center text-muted-foreground py-8">
                             Tidak ada data.
                         </TableCell>
                     </TableRow>
@@ -236,6 +243,8 @@ export default function StockManagementPage() {
     );
 
     const AddItemForm = ({ type }: {type: 'incoming' | 'outgoing'}) => {
+        if(isReadOnly) return null;
+
         const itemState = type === 'incoming' ? newIncomingItem : newOutgoingItem;
         const title = type === 'incoming' ? 'Tambah Barang Masuk' : 'Tambah Barang Keluar';
 
@@ -335,55 +344,68 @@ export default function StockManagementPage() {
                     Manajemen Stok Barang
                 </CardTitle>
                 <CardDescription>
-                    Kelola stok barang yang masuk dan keluar secara manual.
+                    {isReadOnly 
+                        ? "Lihat total stok barang yang tersedia di gudang."
+                        : "Kelola stok barang yang masuk dan keluar secara manual."
+                    }
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Tabs defaultValue="incoming">
-                    <TabsList className="grid w-full grid-cols-3">
-                        <TabsTrigger value="incoming">Barang Masuk</TabsTrigger>
-                        <TabsTrigger value="outgoing">Barang Keluar</TabsTrigger>
-                        <TabsTrigger value="total">Total Barang</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="incoming">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Daftar Barang Masuk</CardTitle>
-                                <CardDescription>Catat semua barang yang masuk ke gudang.</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <StockTable type="incoming" data={incomingStock} />
-                                <AddItemForm type="incoming" />
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
-                    <TabsContent value="outgoing">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Daftar Barang Keluar</CardTitle>
-                                <CardDescription>Catat semua barang yang keluar dari gudang.</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <StockTable type="outgoing" data={outgoingStock} />
-                                <AddItemForm type="outgoing" />
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
-                    <TabsContent value="total">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2"><Archive className="h-5 w-5"/>Total Stok Saat Ini</CardTitle>
-                                <CardDescription>Ringkasan sisa stok dari semua barang di gudang.</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <TotalStockTable data={totalStock} />
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
-                </Tabs>
+                {isReadOnly ? (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><Archive className="h-5 w-5"/>Total Stok Saat Ini</CardTitle>
+                            <CardDescription>Ringkasan sisa stok dari semua barang di gudang.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <TotalStockTable data={totalStock} />
+                        </CardContent>
+                    </Card>
+                ) : (
+                    <Tabs defaultValue="incoming">
+                        <TabsList className="grid w-full grid-cols-3">
+                            <TabsTrigger value="incoming">Barang Masuk</TabsTrigger>
+                            <TabsTrigger value="outgoing">Barang Keluar</TabsTrigger>
+                            <TabsTrigger value="total">Total Barang</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="incoming">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Daftar Barang Masuk</CardTitle>
+                                    <CardDescription>Catat semua barang yang masuk ke gudang.</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <StockTable type="incoming" data={incomingStock} />
+                                    <AddItemForm type="incoming" />
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
+                        <TabsContent value="outgoing">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Daftar Barang Keluar</CardTitle>
+                                    <CardDescription>Catat semua barang yang keluar dari gudang.</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <StockTable type="outgoing" data={outgoingStock} />
+                                    <AddItemForm type="outgoing" />
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
+                        <TabsContent value="total">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2"><Archive className="h-5 w-5"/>Total Stok Saat Ini</CardTitle>
+                                    <CardDescription>Ringkasan sisa stok dari semua barang di gudang.</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <TotalStockTable data={totalStock} />
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
+                    </Tabs>
+                )}
             </CardContent>
         </Card>
     );
 }
-
-    

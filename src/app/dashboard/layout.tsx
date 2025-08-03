@@ -20,11 +20,13 @@ const menuConfig = {
   admin: [
     { href: "/dashboard/sales", icon: <SlidersHorizontal />, label: "CS", role: "admin" },
     { href: "/dashboard/installation-progress", icon: <Wrench />, label: "Teknisi", role: "admin" },
+    { href: "/dashboard/stock", icon: <Package />, label: "Stock Barang", role: "admin" },
     { href: "/dashboard/journal", icon: <BookText />, label: "Jurnal", role: "admin" },
     { href: "/dashboard/commission", icon: <BadgePercent />, label: "Komisi", role: "admin" },
   ],
   technician: [
     { href: "/dashboard/installation-progress", icon: <Wrench />, label: "Teknisi", role: "technician" },
+    { href: "/dashboard/stock", icon: <Package />, label: "Stock Barang", role: "technician" },
     { href: "/dashboard/journal", icon: <BookText />, label: "Jurnal", role: "technician" },
   ],
 };
