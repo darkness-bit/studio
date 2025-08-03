@@ -1,4 +1,5 @@
 
+
 export interface Sale {
   id: number;
   name: string;
@@ -22,6 +23,13 @@ export interface Installation {
   isEditing?: boolean;
 }
 
+export interface StockItem {
+    id: number;
+    name: string;
+    quantity: number;
+    isEditing?: boolean;
+}
+
 const initialSalesData: Sale[] = [
   { id: 1, name: 'Produk A', price: 150000, cs: 'Anna', note: 'Pemasangan mendesak', orderDate: '2024-07-25' },
   { id: 2, name: 'Produk B', price: 250000, cs: 'Anna', note: '-', orderDate: '2024-07-26' },
@@ -35,6 +43,18 @@ const initialInstallationData: Installation[] = [
   { id: 3, location: 'Perumahan C, Blok-12', technician: 'Siti', helper: 'Rina', serviceFee: 300000, itemType: 'Paket 4-Kamera', time: '11:00', date: '2024-07-29', progress: 0 },
   { id: 4, location: 'Gudang D, Pintu Masuk', technician: 'Eka', helper: 'Rina', serviceFee: 250000, itemType: 'CCTV Outdoor 8MP', time: '14:00', date: '2024-07-29', progress: 90 },
 ];
+
+const initialIncomingStock: StockItem[] = [
+  { id: 1, name: 'Produk A', quantity: 50, isEditing: false },
+  { id: 2, name: 'Produk B', quantity: 30, isEditing: false },
+  { id: 3, name: 'Produk C', quantity: 75, isEditing: false },
+];
+
+const initialOutgoingStock: StockItem[] = [
+  { id: 1, name: 'Produk A', quantity: 10, isEditing: false },
+  { id: 2, name: 'Produk D', quantity: 5, isEditing: false },
+];
+
 
 const getFromStorage = <T>(key: string, initialData: T[]): T[] => {
   if (typeof window === 'undefined') {
@@ -72,6 +92,38 @@ export const addSale = (newSale: Omit<Sale, 'id' | 'orderDate'>) => {
     orderDate: new Date().toISOString().split('T')[0],
   };
   saveToStorage('salesData', [...sales, saleToAdd]);
+
+  // Update stock
+  const incomingStock = getIncomingStock();
+  const outgoingStock = getOutgoingStock();
+  
+  const stockItem = incomingStock.find(item => item.name.toLowerCase() === newSale.name.toLowerCase());
+
+  if (stockItem) {
+    // Decrease incoming stock
+    const updatedIncomingStock = incomingStock.map(item =>
+      item.id === stockItem.id ? { ...item, quantity: item.quantity - 1 } : item // Assuming sale is for 1 unit
+    );
+    saveToStorage('incomingStock', updatedIncomingStock.filter(item => item.quantity > 0)); // Remove if quantity is 0
+
+    // Add to outgoing stock
+    const existingOutgoing = outgoingStock.find(item => item.name.toLowerCase() === newSale.name.toLowerCase());
+    if (existingOutgoing) {
+        const updatedOutgoingStock = outgoingStock.map(item => 
+            item.id === existingOutgoing.id ? { ...item, quantity: item.quantity + 1} : item
+        );
+        saveToStorage('outgoingStock', updatedOutgoingStock);
+    } else {
+        const newOutgoingItem: StockItem = {
+            id: Date.now(),
+            name: newSale.name,
+            quantity: 1,
+            isEditing: false,
+        };
+        saveToStorage('outgoingStock', [...outgoingStock, newOutgoingItem]);
+    }
+  }
+
 };
 
 export const updateSale = (id: number, updatedData: Partial<Omit<Sale, 'id'>>) => {
@@ -112,6 +164,38 @@ export const deleteInstallation = (id: number) => {
   const installations = getInstallationData();
   saveToStorage('installationData', installations.filter(i => i.id !== id));
 };
+
+// Stock Data
+export const getIncomingStock = (): StockItem[] => getFromStorage('incomingStock', initialIncomingStock);
+export const getOutgoingStock = (): StockItem[] => getFromStorage('outgoingStock', initialOutgoingStock);
+
+export const addStockItem = (type: 'incoming' | 'outgoing', item: Omit<StockItem, 'id' | 'isEditing'>) => {
+    const stockList = type === 'incoming' ? getIncomingStock() : getOutgoingStock();
+    const key = type === 'incoming' ? 'incomingStock' : 'outgoingStock';
+
+    const existingItem = stockList.find(i => i.name.toLowerCase() === item.name.toLowerCase());
+    if(existingItem) {
+        const updatedList = stockList.map(i => i.id === existingItem.id ? {...i, quantity: i.quantity + item.quantity} : i);
+        saveToStorage(key, updatedList);
+    } else {
+        const newItem: StockItem = {...item, id: Date.now(), isEditing: false };
+        saveToStorage(key, [...stockList, newItem]);
+    }
+};
+
+export const updateStockItem = (type: 'incoming' | 'outgoing', id: number, data: Partial<StockItem>) => {
+    const stockList = type === 'incoming' ? getIncomingStock() : getOutgoingStock();
+    const key = type === 'incoming' ? 'incomingStock' : 'outgoingStock';
+    const updatedList = stockList.map(i => i.id === id ? {...i, ...data, isEditing: false} : i);
+    saveToStorage(key, updatedList);
+};
+
+export const deleteStockItem = (type: 'incoming' | 'outgoing', id: number) => {
+    const stockList = type === 'incoming' ? getIncomingStock() : getOutgoingStock();
+    const key = type === 'incoming' ? 'incomingStock' : 'outgoingStock';
+    saveToStorage(key, stockList.filter(i => i.id !== id));
+}
+
 
 // Clear completed data
 export const clearCompletedData = () => {

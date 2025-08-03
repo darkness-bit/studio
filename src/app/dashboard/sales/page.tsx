@@ -8,19 +8,24 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Pen, Save, Trash2, Calendar, ShoppingCart, DollarSign, PlusCircle, MessageSquare } from "lucide-react";
-import { getSalesData, addSale, updateSale, deleteSale, type Sale } from '@/lib/data-provider';
+import { getSalesData, addSale, updateSale, deleteSale, type Sale, getIncomingStock, type StockItem } from '@/lib/data-provider';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function SalesPage() {
   const [products, setProducts] = useState<Sale[]>([]);
+  const [stockItems, setStockItems] = useState<StockItem[]>([]);
   const [tempData, setTempData] = useState<Record<number, Partial<Omit<Sale, 'id'>>>>({});
   const [newOrder, setNewOrder] = useState({ name: '', price: '', note: '' });
   const { toast } = useToast();
 
   useEffect(() => {
-    setProducts(getSalesData());
+    refreshData();
   }, []);
 
-  const refreshData = () => setProducts(getSalesData());
+  const refreshData = () => {
+    setProducts(getSalesData());
+    setStockItems(getIncomingStock().filter(item => item.quantity > 0));
+  }
 
   const handleEdit = (product: Sale) => {
     const isEditing = !product.isEditing;
@@ -92,6 +97,16 @@ export default function SalesPage() {
       return;
     }
     
+    const selectedStockItem = stockItems.find(item => item.name === newOrder.name);
+    if (!selectedStockItem || selectedStockItem.quantity <= 0) {
+        toast({
+            variant: "destructive",
+            title: "Stok Habis",
+            description: "Produk yang dipilih sudah habis atau tidak tersedia."
+        });
+        return;
+    }
+
     addSale({
       name: newOrder.name,
       price: Number(newOrder.price),
@@ -103,7 +118,7 @@ export default function SalesPage() {
     setNewOrder({ name: '', price: '', note: '' });
     toast({
       title: "Sukses",
-      description: "Pesanan baru telah berhasil ditambahkan.",
+      description: "Pesanan baru telah berhasil ditambahkan dan stok diperbarui.",
     });
   };
 
@@ -181,7 +196,18 @@ export default function SalesPage() {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                     <div className="space-y-2">
                         <label className="text-sm font-medium">Produk yg Terjual</label>
-                        <Input placeholder="Nama Produk" value={newOrder.name} onChange={(e) => handleNewOrderChange('name', e.target.value)} />
+                        <Select value={newOrder.name} onValueChange={(value) => handleNewOrderChange('name', value)}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Pilih dari stok..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {stockItems.map(item => (
+                                    <SelectItem key={item.id} value={item.name}>
+                                        {item.name} (Stok: {item.quantity})
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
                     <div className="space-y-2">
                         <label className="text-sm font-medium">Harga (Rp)</label>

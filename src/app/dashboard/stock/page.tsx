@@ -1,7 +1,8 @@
 
+
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -9,24 +10,8 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeftRight, Package, Save, Trash2, PlusCircle, Pencil } from 'lucide-react';
+import { getIncomingStock, getOutgoingStock, addStockItem, updateStockItem, deleteStockItem, StockItem } from '@/lib/data-provider';
 
-const initialIncomingStock = [
-  { id: 1, name: 'Produk A', quantity: 50, isEditing: false },
-  { id: 2, name: 'Produk B', quantity: 30, isEditing: false },
-  { id: 3, name: 'Produk C', quantity: 75, isEditing: false },
-];
-
-const initialOutgoingStock = [
-  { id: 1, name: 'Produk A', quantity: 10, isEditing: false },
-  { id: 2, name: 'Produk D', quantity: 5, isEditing: false },
-];
-
-type StockItem = {
-    id: number;
-    name: string;
-    quantity: number;
-    isEditing: boolean;
-};
 
 type NewStockItem = {
     name: string;
@@ -34,12 +19,21 @@ type NewStockItem = {
 }
 
 export default function StockManagementPage() {
-    const [incomingStock, setIncomingStock] = useState<StockItem[]>(initialIncomingStock);
-    const [outgoingStock, setOutgoingStock] = useState<StockItem[]>(initialOutgoingStock);
+    const [incomingStock, setIncomingStock] = useState<StockItem[]>([]);
+    const [outgoingStock, setOutgoingStock] = useState<StockItem[]>([]);
     const [tempData, setTempData] = useState<Record<string, Partial<StockItem>>>({});
     const [newIncomingItem, setNewIncomingItem] = useState<NewStockItem>({ name: '', quantity: '' });
     const [newOutgoingItem, setNewOutgoingItem] = useState<NewStockItem>({ name: '', quantity: '' });
     const { toast } = useToast();
+
+    useEffect(() => {
+        refreshData();
+    }, [])
+
+    const refreshData = () => {
+        setIncomingStock(getIncomingStock());
+        setOutgoingStock(getOutgoingStock());
+    }
 
     const handleEditToggle = (item: StockItem, type: 'incoming' | 'outgoing') => {
         const isEditing = !item.isEditing;
@@ -77,13 +71,7 @@ export default function StockManagementPage() {
         const itemData = tempData[`${type}-${id}`];
         if (!itemData) return;
 
-        const updater = (stock: StockItem[]) => stock.map(s => s.id === id ? { ...s, ...itemData, quantity: Number(itemData.quantity), isEditing: false } : s);
-
-        if (type === 'incoming') {
-            setIncomingStock(updater);
-        } else {
-            setOutgoingStock(updater);
-        }
+        updateStockItem(type, id, { ...itemData, quantity: Number(itemData.quantity) });
         
         toast({
             title: "Stok Diperbarui",
@@ -92,23 +80,19 @@ export default function StockManagementPage() {
         const newTemp = {...tempData};
         delete newTemp[`${type}-${id}`];
         setTempData(newTemp);
+        refreshData();
     };
 
     const handleDelete = (id: number, type: 'incoming' | 'outgoing') => {
-        const updater = (stock: StockItem[]) => stock.filter(s => s.id !== id);
         const item = (type === 'incoming' ? incomingStock : outgoingStock).find(s => s.id === id);
-
-        if (type === 'incoming') {
-            setIncomingStock(updater);
-        } else {
-            setOutgoingStock(updater);
-        }
+        deleteStockItem(type, id);
         
         toast({
             variant: "destructive",
             title: "Item Dihapus",
             description: `Item ${item?.name} telah dihapus dari daftar.`,
         });
+        refreshData();
     };
 
     const handleNewItemChange = (type: 'incoming' | 'outgoing', field: keyof NewStockItem, value: string) => {
@@ -118,7 +102,6 @@ export default function StockManagementPage() {
 
     const handleAddNewItem = (type: 'incoming' | 'outgoing') => {
         const newItem = type === 'incoming' ? newIncomingItem : newOutgoingItem;
-        const stockSetter = type === 'incoming' ? setIncomingStock : setOutgoingStock;
         const formSetter = type === 'incoming' ? setNewIncomingItem : setNewOutgoingItem;
 
         if (!newItem.name || !newItem.quantity || Number(newItem.quantity) <= 0) {
@@ -126,11 +109,9 @@ export default function StockManagementPage() {
             return;
         }
 
-        const newStockItem: StockItem = {
-            id: Date.now(),
+        const newStockItem = {
             name: newItem.name,
             quantity: Number(newItem.quantity),
-            isEditing: false,
         };
 
         if (type === 'outgoing') {
@@ -139,12 +120,20 @@ export default function StockManagementPage() {
                  toast({ variant: "destructive", title: "Stok Tidak Cukup", description: `Stok untuk ${newItem.name} tidak mencukupi.` });
                  return;
             }
-            setIncomingStock(prev => prev.map(item => item.id === stockIn.id ? {...item, quantity: item.quantity - newStockItem.quantity} : item));
+            // Logic to decrease incoming stock is now handled in addStockItem
+             const updatedIncoming = getIncomingStock().map(item => 
+                item.name.toLowerCase() === newItem.name.toLowerCase()
+                ? { ...item, quantity: item.quantity - newStockItem.quantity }
+                : item
+             );
+             updateStockItem('incoming', stockIn.id, { quantity: stockIn.quantity - newStockItem.quantity })
         }
+        
+        addStockItem(type, newStockItem);
 
-        stockSetter(prev => [...prev, newStockItem]);
         formSetter({ name: '', quantity: '' });
         toast({ title: "Sukses", description: `Barang ${type === 'incoming' ? 'masuk' : 'keluar'} baru telah ditambahkan.` });
+        refreshData();
     }
 
     const StockTable = ({ type, data }: { type: 'incoming' | 'outgoing', data: StockItem[] }) => (
