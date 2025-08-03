@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { Logo } from "@/components/Logo";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useSearchParams } from "next/navigation";
-import { useMemo } from "react";
 
 const menuConfig = {
   supervisor: [
