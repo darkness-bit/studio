@@ -154,13 +154,13 @@ export default function SalesPage() {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead><ShoppingCart className="inline-block h-4 w-4 mr-2" />Produk yg Terjual</TableHead>
+                            <TableHead><ShoppingCart className="inline-block h-4 w-4 mr-2" />Produk</TableHead>
                             <TableHead><User className="inline-block h-4 w-4 mr-2" />Penjual</TableHead>
-                            <TableHead><Calendar className="inline-block h-4 w-4 mr-2" />Tanggal Pemesanan</TableHead>
+                            <TableHead><Calendar className="inline-block h-4 w-4 mr-2" />Tgl</TableHead>
                             <TableHead><DollarSign className="inline-block h-4 w-4 mr-2" />Harga (Rp)</TableHead>
                             <TableHead><PackageCheck className="inline-block h-4 w-4 mr-2" />Jumlah</TableHead>
-                            <TableHead><MessageSquare className="inline-block h-4 w-4 mr-2" />Catatan</TableHead>
-                            <TableHead className="text-right">Aksi</TableHead>
+                            <TableHead><MessageSquare className="inline-block h-4 w-4 mr-2" />Note</TableHead>
+                            <TableHead className="text-right">Edit</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -238,7 +238,7 @@ export default function SalesPage() {
             <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
                     <div className="space-y-2 col-span-2">
-                        <label className="text-sm font-medium">Produk yg Terjual</label>
+                        <label className="text-sm font-medium">Produk</label>
                         <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
                             <PopoverTrigger asChild>
                                 <div className="relative">
@@ -296,8 +296,8 @@ export default function SalesPage() {
                         <Input type="number" placeholder="Jumlah" value={newOrder.quantity} onChange={(e) => handleNewOrderChange('quantity', e.target.value)} min="1" />
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Catatan</label>
-                        <Input placeholder="Catatan (opsional)" value={newOrder.note} onChange={(e) => handleNewOrderChange('note', e.target.value)} />
+                        <label className="text-sm font-medium">Note</label>
+                        <Input placeholder="Note (opsional)" value={newOrder.note} onChange={(e) => handleNewOrderChange('note', e.target.value)} />
                     </div>
                     <Button onClick={handleAddNewOrder} className="self-end md:col-start-6">
                         <PlusCircle className="mr-2 h-4 w-4" /> Tambah
@@ -308,6 +308,7 @@ export default function SalesPage() {
     </div>
   );
 }
+
 
 
 
