@@ -171,8 +171,9 @@ export default function InstallationProgressPage() {
                 <TableHead><MapPin className="inline-block h-4 w-4 mr-2" />Tempat Pemasangan</TableHead>
                 <TableHead><Package className="inline-block h-4 w-4 mr-2" />Jenis Barang</TableHead>
                 <TableHead><User className="inline-block h-4 w-4 mr-2" />Teknisi</TableHead>
+                <TableHead><User className="inline-block h-4 w-4 mr-2" />Helper</TableHead>
                 <TableHead><Calendar className="inline-block h-4 w-4 mr-2" />Tgl & Waktu Progres</TableHead>
-                <TableHead className="w-[20%]">Progres</TableHead>
+                <TableHead className="w-[15%]">Progres</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
@@ -210,6 +211,17 @@ export default function InstallationProgressPage() {
                       />
                     ) : (
                       installation.technician
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {installation.isEditing ? (
+                      <Input
+                        value={tempData[installation.id]?.helper ?? installation.helper}
+                        onChange={(e) => handleInputChange(installation.id, 'helper', e.target.value)}
+                        className="w-32"
+                      />
+                    ) : (
+                      installation.helper
                     )}
                   </TableCell>
                   <TableCell>
@@ -299,3 +311,5 @@ export default function InstallationProgressPage() {
     </div>
   );
 }
+
+    
