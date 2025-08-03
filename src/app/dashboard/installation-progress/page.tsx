@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Save, Clock, Package, User, Pencil, MapPin, Calendar, PlusCircle, Trash2 } from "lucide-react";
-import { getInstallationData, addInstallation, updateInstallation, deleteInstallation, getSalesData, type Installation, type Sale } from '@/lib/data-provider';
+import { getInstallationData, addInstallation, updateInstallation, deleteInstallation, getSalesData, deleteSale, type Installation, type Sale } from '@/lib/data-provider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type NewInstallation = { 
@@ -25,13 +25,12 @@ export default function InstallationProgressPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    refreshData();
-    setSales(getSalesData());
+    refreshAllData();
   }, []);
 
-  const refreshData = () => {
-    // Also filter here when refreshing data
+  const refreshAllData = () => {
     setInstallations(getInstallationData().filter(inst => inst.progress < 100));
+    setSales(getSalesData());
   }
   
   const handleProgressChange = (id: number, value: string) => {
@@ -99,7 +98,7 @@ export default function InstallationProgressPage() {
         });
     }
 
-    refreshData(); // This will re-filter the list, removing 100% completed tasks
+    refreshAllData(); // This will re-filter the list, removing 100% completed tasks
     setTempData(prev => { const ns = {...prev}; delete ns[id]; return ns; });
   };
 
@@ -136,18 +135,21 @@ export default function InstallationProgressPage() {
       serviceFee: 200000, // Default fee
     });
     
-    refreshData();
+    // Delete the sale after it has been assigned
+    deleteSale(selectedSale.id);
+
+    refreshAllData();
     setNewInstallation({ saleId: '', technician: '', helper: '' });
     toast({
       title: "Tugas Ditambahkan",
-      description: `Tugas baru untuk ${newInstallation.technician} telah ditambahkan.`,
+      description: `Tugas baru untuk ${newInstallation.technician} telah ditambahkan dan data penjualan telah dihapus.`,
     });
   };
 
   const handleDelete = (id: number) => {
     const installation = installations.find(inst => inst.id === id);
     deleteInstallation(id);
-    refreshData();
+    refreshAllData();
     toast({
       variant: "destructive",
       title: "Tugas Dihapus",
@@ -297,5 +299,3 @@ export default function InstallationProgressPage() {
     </div>
   );
 }
-
-    
