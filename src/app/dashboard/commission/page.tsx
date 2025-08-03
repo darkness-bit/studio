@@ -4,20 +4,27 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BadgePercent, User, Wrench, PlusCircle, Save, Pencil, Trash2 } from "lucide-react";
+import { BadgePercent, User, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getSalesData, getInstallationData, updateInstallation, addInstallation, deleteInstallation, type Sale, type Installation } from '@/lib/data-provider';
+import { getSalesData, getInstallationData, clearCompletedData, type Sale, type Installation } from '@/lib/data-provider';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 
 export default function CommissionPage() {
     const [salesData, setSalesData] = useState<Sale[]>([]);
     const [installationData, setInstallationData] = useState<Installation[]>([]);
-    const [tempInstallationData, setTempInstallationData] = useState<Record<number, Partial<Installation>>>({});
-    const [newInstallation, setNewInstallation] = useState({ location: '', technician: '', helper: '', serviceFee: '' });
-
+    
     const { toast } = useToast();
 
     useEffect(() => {
@@ -28,57 +35,15 @@ export default function CommissionPage() {
         setSalesData(getSalesData());
         setInstallationData(getInstallationData());
     };
-
-    const installationHandlers = {
-        handleEditToggle: (item: Installation) => {
-            const isEditing = !item.isEditing;
-            setInstallationData(d => d.map(i => i.id === item.id ? { ...i, isEditing } : { ...i, isEditing: false }));
-
-            if (isEditing) {
-                setTempInstallationData(prev => ({ ...prev, [item.id]: { ...item } }));
-            } else {
-                setTempInstallationData(prev => {
-                    const newState = { ...prev };
-                    delete newState[item.id];
-                    return newState;
-                });
-            }
-        },
-        handleInputChange: (id: number, field: keyof Installation, value: string | number) => {
-            setTempInstallationData(prev => ({ ...prev, [id]: { ...prev[id], [field]: value } }));
-        },
-        handleSave: (id: number) => {
-            const dataToSave = tempInstallationData[id];
-            if (!dataToSave) return;
-            updateInstallation(id, { ...dataToSave, serviceFee: Number(dataToSave.serviceFee || 0), isEditing: false });
-            refreshData();
-            toast({ title: "Sukses", description: `Data telah diperbarui.` });
-            setTempInstallationData(prev => { const ns = {...prev}; delete ns[id]; return ns; });
-        },
-        handleDelete: (id: number) => {
-            deleteInstallation(id);
-            refreshData();
-            toast({ title: "Data Dihapus", description: "Data telah berhasil dihapus.", variant: "destructive" });
-        }
-    };
     
-    const handleAddNewInstallation = () => {
-        if (!newInstallation.location || !newInstallation.technician || !newInstallation.helper || !newInstallation.serviceFee) {
-            toast({ variant: "destructive", title: "Gagal", description: "Semua kolom harus diisi." });
-            return;
-        }
-        addInstallation({
-            location: newInstallation.location,
-            technician: newInstallation.technician,
-            helper: newInstallation.helper,
-            serviceFee: Number(newInstallation.serviceFee),
-            itemType: 'Layanan Jasa', // default
-        });
+    const handlePrintAndClear = () => {
+        clearCompletedData();
         refreshData();
-        setNewInstallation({ location: '', technician: '', helper: '', serviceFee: '' });
-        toast({ title: "Sukses", description: "Data pemasangan baru ditambahkan." });
+        toast({
+            title: "Laporan Dicetak & Data Dikosongkan",
+            description: "Data komisi yang sudah selesai telah dibersihkan. Anda bisa memulai periode baru."
+        });
     };
-    
 
     const { aggregatedCs, aggregatedTechnicians, aggregatedHelpers, totalCsCommission, totalTechnicianCommission, totalHelperCommission, grandTotalCommission } = useMemo(() => {
         const calculateCommission = (principal: number, rate: number) => principal * rate;
@@ -88,25 +53,23 @@ export default function CommissionPage() {
             commission: calculateCommission(sale.price, 0.01)
         }));
 
-        const technicianCommissions = installationData.map(inst => ({
+        const installationWithCommission = installationData.map(inst => ({
             ...inst,
-            commission: calculateCommission(inst.serviceFee, 0.03)
+            technicianCommission: calculateCommission(inst.serviceFee, 0.03),
+            helperCommission: calculateCommission(inst.serviceFee, 0.02)
         }));
-
-        const helperCommissions = installationData.map(inst => ({
-            ...inst,
-            commission: calculateCommission(inst.serviceFee, 0.02)
-        }));
-
-        const aggregateCommission = (data: any[], personKey: string) => {
+        
+        const aggregateCommission = (data: any[], personKey: string, commissionKey: string, principalKey: string) => {
             const aggregation: Record<string, { totalCommission: number; count: number, totalPrincipal: number }> = {};
             data.forEach(item => {
                 const person = item[personKey];
-                const principal = item.price || item.serviceFee || 0;
+                if(!person) return;
+
+                const principal = item[principalKey] || 0;
                 if (!aggregation[person]) {
                     aggregation[person] = { totalCommission: 0, count: 0, totalPrincipal: 0 };
                 }
-                aggregation[person].totalCommission += item.commission;
+                aggregation[person].totalCommission += item[commissionKey];
                 aggregation[person].count += 1;
                 aggregation[person].totalPrincipal += principal;
             });
@@ -115,9 +78,9 @@ export default function CommissionPage() {
 
         const totalCommission = (data: any[]) => data.reduce((sum, item) => sum + item.totalCommission, 0);
 
-        const aggregatedCsData = aggregateCommission(csCommissions, 'cs');
-        const aggregatedTechniciansData = aggregateCommission(technicianCommissions, 'technician');
-        const aggregatedHelpersData = aggregateCommission(helperCommissions, 'helper');
+        const aggregatedCsData = aggregateCommission(csCommissions, 'cs', 'commission', 'price');
+        const aggregatedTechniciansData = aggregateCommission(installationWithCommission, 'technician', 'technicianCommission', 'serviceFee');
+        const aggregatedHelpersData = aggregateCommission(installationWithCommission, 'helper', 'helperCommission', 'serviceFee');
 
         const totalCs = totalCommission(aggregatedCsData);
         const totalTech = totalCommission(aggregatedTechniciansData);
@@ -147,77 +110,9 @@ export default function CommissionPage() {
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent>
-                   <Tabs defaultValue="installations">
-                        <TabsList className="grid w-full grid-cols-1">
-                            <TabsTrigger value="installations">Kelola Data Pemasangan (Teknisi & Helper)</TabsTrigger>
-                        </TabsList>
-                         <TabsContent value="installations" className="mt-4">
-                             <Card>
-                                <CardHeader>
-                                    <CardTitle>Daftar Pemasangan</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="overflow-x-auto">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead>Lokasi</TableHead>
-                                                    <TableHead>Teknisi</TableHead>
-                                                    <TableHead>Helper</TableHead>
-                                                    <TableHead>Biaya Jasa</TableHead>
-                                                    <TableHead className="text-right">Aksi</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {installationData.map((inst) => (
-                                                    <TableRow key={inst.id}>
-                                                        {inst.isEditing ? (
-                                                             <>
-                                                                <TableCell><Input value={tempInstallationData[inst.id]?.location ?? inst.location} onChange={e => installationHandlers.handleInputChange(inst.id, 'location', e.target.value)} /></TableCell>
-                                                                <TableCell><Input value={tempInstallationData[inst.id]?.technician ?? inst.technician} onChange={e => installationHandlers.handleInputChange(inst.id, 'technician', e.target.value)} /></TableCell>
-                                                                <TableCell><Input value={tempInstallationData[inst.id]?.helper ?? inst.helper} onChange={e => installationHandlers.handleInputChange(inst.id, 'helper', e.target.value)} /></TableCell>
-                                                                <TableCell><Input type="number" value={tempInstallationData[inst.id]?.serviceFee ?? inst.serviceFee} onChange={e => installationHandlers.handleInputChange(inst.id, 'serviceFee', e.target.value)} /></TableCell>
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <TableCell>{inst.location}</TableCell>
-                                                                <TableCell>{inst.technician}</TableCell>
-                                                                <TableCell>{inst.helper}</TableCell>
-                                                                <TableCell>Rp{inst.serviceFee.toLocaleString('id-ID')}</TableCell>
-                                                            </>
-                                                        )}
-                                                         <TableCell className="text-right space-x-1">
-                                                            <Button size="icon" variant="ghost" onClick={() => inst.isEditing ? installationHandlers.handleSave(inst.id) : installationHandlers.handleEditToggle(inst)}>
-                                                                {inst.isEditing ? <Save className="h-4 w-4 text-primary" /> : <Pencil className="h-4 w-4 text-primary" />}
-                                                            </Button>
-                                                            <Button size="icon" variant="ghost" onClick={() => installationHandlers.handleDelete(inst.id)}>
-                                                                <Trash2 className="h-4 w-4 text-destructive" />
-                                                            </Button>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
-                                    <div className="mt-6 border-t pt-6">
-                                        <h3 className="font-semibold mb-2">Tambah Data Pemasangan Baru</h3>
-                                         <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-                                            <Input placeholder="Lokasi" value={newInstallation.location} onChange={(e) => setNewInstallation(p => ({...p, location: e.target.value}))} />
-                                            <Input placeholder="Nama Teknisi" value={newInstallation.technician} onChange={(e) => setNewInstallation(p => ({...p, technician: e.target.value}))} />
-                                            <Input placeholder="Nama Helper" value={newInstallation.helper} onChange={(e) => setNewInstallation(p => ({...p, helper: e.target.value}))} />
-                                            <Input placeholder="Biaya Jasa" type="number" value={newInstallation.serviceFee} onChange={(e) => setNewInstallation(p => ({...p, serviceFee: e.target.value}))} />
-                                            <Button onClick={handleAddNewInstallation}><PlusCircle className="mr-2 h-4 w-4" /> Tambah</Button>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-                   </Tabs>
-                </CardContent>
             </Card>
             
-            <h2 className="text-2xl font-bold mt-4">Ringkasan Komisi</h2>
+            <h2 className="text-2xl font-bold">Ringkasan Komisi</h2>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <Card>
                     <CardHeader>
@@ -318,11 +213,25 @@ export default function CommissionPage() {
                     <p className="text-4xl font-bold text-primary">Rp{grandTotalCommission.toLocaleString('id-ID')}</p>
                 </CardContent>
                 <CardFooter className="justify-center mt-2">
-                    <Button>Cetak Laporan</Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button>Cetak Laporan & Kosongkan Data</Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Apakah Anda yakin?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Tindakan ini akan menghapus semua data penjualan dan pemasangan yang telah selesai (progres 100%). Data ini tidak dapat dipulihkan. Lanjutkan?
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Batal</AlertDialogCancel>
+                          <AlertDialogAction onClick={handlePrintAndClear}>Ya, Lanjutkan</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                 </CardFooter>
              </Card>
         </div>
     );
 }
-
-    

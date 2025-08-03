@@ -113,4 +113,14 @@ export const deleteInstallation = (id: number) => {
   saveToStorage('installationData', installations.filter(i => i.id !== id));
 };
 
+// Clear completed data
+export const clearCompletedData = () => {
+    // For now, let's assume all sales are converted to installations and installations with 100% progress are "completed".
+    // A more robust system might link sales to installations.
+    // This function will clear all sales and all 100% progress installations.
+    const installations = getInstallationData();
+    const remainingInstallations = installations.filter(i => i.progress < 100);
     
+    saveToStorage('salesData', []); // Clear all sales
+    saveToStorage('installationData', remainingInstallations); // Keep only ongoing installations
+}
