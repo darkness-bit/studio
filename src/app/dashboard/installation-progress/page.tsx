@@ -8,19 +8,25 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Save, Clock, Package, User, Pencil, MapPin, Calendar, PlusCircle, Trash2 } from "lucide-react";
-import { getInstallationData, addInstallation, updateInstallation, deleteInstallation, type Installation } from '@/lib/data-provider';
+import { getInstallationData, addInstallation, updateInstallation, deleteInstallation, getSalesData, type Installation, type Sale } from '@/lib/data-provider';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-type NewInstallation = { location: string; itemType: string; technician: string; };
+type NewInstallation = { 
+  saleId: string; 
+  technician: string;
+  helper: string;
+};
 
 export default function InstallationProgressPage() {
   const [installations, setInstallations] = useState<Installation[]>([]);
+  const [sales, setSales] = useState<Sale[]>([]);
   const [tempData, setTempData] = useState<Record<number, Partial<Installation>>>({});
-  const [newInstallation, setNewInstallation] = useState<NewInstallation>({ location: '', itemType: '', technician: '' });
+  const [newInstallation, setNewInstallation] = useState<NewInstallation>({ saleId: '', technician: '', helper: '' });
   const { toast } = useToast();
 
   useEffect(() => {
-    // Filter out installations that are already 100% complete
-    setInstallations(getInstallationData().filter(inst => inst.progress < 100));
+    refreshData();
+    setSales(getSalesData());
   }, []);
 
   const refreshData = () => {
@@ -102,7 +108,7 @@ export default function InstallationProgressPage() {
   };
 
   const handleAddNewInstallation = () => {
-    if (!newInstallation.location || !newInstallation.itemType || !newInstallation.technician) {
+    if (!newInstallation.saleId || !newInstallation.technician || !newInstallation.helper) {
       toast({
         variant: "destructive",
         title: "Gagal Menambah",
@@ -111,16 +117,27 @@ export default function InstallationProgressPage() {
       return;
     }
 
+    const selectedSale = sales.find(s => s.id === Number(newInstallation.saleId));
+
+    if(!selectedSale){
+       toast({
+        variant: "destructive",
+        title: "Gagal Menambah",
+        description: "Data penjualan tidak ditemukan.",
+      });
+      return;
+    }
+
     addInstallation({
-      location: newInstallation.location,
-      itemType: newInstallation.itemType,
+      location: selectedSale.note || 'Lokasi tidak ada catatan', // Use note as location, or default
+      itemType: selectedSale.name,
       technician: newInstallation.technician,
-      helper: 'Joko', // Default helper
+      helper: newInstallation.helper,
       serviceFee: 200000, // Default fee
     });
     
     refreshData();
-    setNewInstallation({ location: '', itemType: '', technician: '' });
+    setNewInstallation({ saleId: '', technician: '', helper: '' });
     toast({
       title: "Tugas Ditambahkan",
       description: `Tugas baru untuk ${newInstallation.technician} telah ditambahkan.`,
@@ -244,21 +261,32 @@ export default function InstallationProgressPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><PlusCircle className="h-5 w-5" />Tambah Tugas Pemasangan Baru</CardTitle>
-          <CardDescription>Masukkan detail tugas baru untuk teknisi.</CardDescription>
+          <CardDescription>Pilih dari daftar penjualan, lalu tentukan teknisi dan helper untuk tugas baru.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Tempat Pemasangan</label>
-              <Input placeholder="Contoh: Gedung A, Lt. 1" value={newInstallation.location} onChange={(e) => handleNewInstallationChange('location', e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Jenis Barang</label>
-              <Input placeholder="Contoh: CCTV Indoor 2MP" value={newInstallation.itemType} onChange={(e) => handleNewInstallationChange('itemType', e.target.value)} />
+            <div className="space-y-2 col-span-1 md:col-span-2">
+                <label className="text-sm font-medium">Pilih dari Penjualan</label>
+                <Select value={newInstallation.saleId} onValueChange={(value) => handleNewInstallationChange('saleId', value)}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Pilih produk yang terjual..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {sales.map(sale => (
+                            <SelectItem key={sale.id} value={String(sale.id)}>
+                                {sale.name} - ({sale.note})
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Teknisi</label>
               <Input placeholder="Nama Teknisi" value={newInstallation.technician} onChange={(e) => handleNewInstallationChange('technician', e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Helper</label>
+              <Input placeholder="Nama Helper" value={newInstallation.helper} onChange={(e) => handleNewInstallationChange('helper', e.target.value)} />
             </div>
             <Button onClick={handleAddNewInstallation} className="self-end">
               <PlusCircle className="mr-2 h-4 w-4" /> Tambah Tugas
@@ -269,3 +297,5 @@ export default function InstallationProgressPage() {
     </div>
   );
 }
+
+    
